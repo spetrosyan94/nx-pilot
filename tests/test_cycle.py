@@ -81,3 +81,28 @@ class CycleTest(unittest.TestCase):
         self.assertEqual(stats['zram_failed_stores'],'1')
         self.assertEqual(stats['zram_fast_refaults_5s'],'3')
         self.assertEqual((stats['least_free_MiB'],stats['maps_waited_then_succeeded']),('8','11'))
+
+    def test_svc_break_after_map_failure(self):
+        (self.path/'last.log').write_text(
+            'I P10: map 4 KiB rc 10801 tries 608/2400 empty 532 ms 3059 undo 0 stop 2 spills 1 high_KiB 11772 lock 0 restore 0\n'
+            'E game memory: MapPhysicalMemory(0x123, 4 KiB) at sdk+0x42 failed with 0x10801 (failure 1); 11 MiB free in the process\n'
+            'E game called svcBreak(reason 0) at sdk+0x1, caller sdk+0x2\n')
+        stats = summary(self.path)
+        self.assertEqual(stats['failed_wait'],('4','10801','608','3059','2','11772'))
+        self.assertEqual(stats['map_failure'],('4','sdk+0x42','0x10801','11'))
+        self.assertEqual(stats['svc_break'],('sdk+0x1','sdk+0x2'))
+        baseline = {'files':{o.LOG:'old'},'results':{'orbitals/last.log':{}}}
+        files = {o.LOG:'new',o.LOG.replace('last.log','prev.log'):'old'}
+        after = {'files':files,'results':{'orbitals/last.log':stats}}
+        with patch('builtins.print'):
+            self.assertEqual(o.report(self.path,self.path,baseline,after),2)
+            result=json.loads((self.path/'result.json').read_text())
+            self.assertTrue(result['previous_matches'])
+            self.assertFalse(result['new_dump'])
+            self.assertEqual(result['comparison']['failed_cpu_maps'],[None,1])
+            files.pop(o.LOG.replace('last.log','prev.log'))
+            with self.assertRaisesRegex(RuntimeError,'prev.log'):
+                o.report(self.path,self.path,baseline,after)
+            files[o.LOG]='old'
+            with self.assertRaisesRegex(RuntimeError,'unchanged'):
+                o.report(self.path,self.path,baseline,after)

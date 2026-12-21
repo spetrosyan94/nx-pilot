@@ -20,13 +20,17 @@ def plan(name):
     return profile['steps']
 
 
-def monitor(call,folder,seconds=300):
+def monitor(call,folder,seconds=600):
     folder.mkdir()
-    until = time.monotonic()+seconds
+    start = time.monotonic()
+    until = start+seconds
     while True:
         title,data = call(1)
         c.decode(data)
         (folder/f'{time.time_ns()}-{title:016x}.jpg').write_bytes(data)
+        record = dict(elapsed=round(time.monotonic()-start,2),title=f'{title:016x}')
+        with (folder/'samples.jsonl').open('a') as stream:
+            print(json.dumps(record),file=stream)
         if title==0:
             return
         if title!=GAME:
@@ -37,6 +41,10 @@ def monitor(call,folder,seconds=300):
 
 
 def pull():
+    owner = subprocess.check_output(['ioreg','-r','-n','DBI MTP','-l','-w0'],text=True)
+    if any('UsbExclusiveOwner' in line and 'Android File Tra' in line for line in owner.splitlines()):
+        subprocess.run(['osascript','-e','tell application "Android File Transfer" to quit'],check=True)
+        time.sleep(1)
     proc = subprocess.run(['./nx-pilot','pull','--game','orbitals','--wait','20'],
                           text=True,stdout=subprocess.PIPE,check=True)
     root = Path(proc.stdout.splitlines()[0].rsplit(' ',2)[0])
@@ -47,22 +55,37 @@ def pull():
 
 def collect(call,folder,back,before):
     c.run(call,back,folder/'return',GAME)
-    owner = subprocess.check_output(['ioreg','-r','-n','DBI MTP','-l','-w0'],text=True)
-    if any('UsbExclusiveOwner' in line and 'Android File Tra' in line for line in owner.splitlines()):
-        subprocess.run(['osascript','-e','tell application "Android File Transfer" to quit'],check=True)
-        time.sleep(1)
     root,after = pull()
+    return report(folder,root,before,after)
+
+
+def report(folder,root,before,after):
     if after['files'][LOG]==before['files'][LOG]:
         raise RuntimeError('unchanged last.log, cannot attribute result')
     stats = after['results']['orbitals/last.log']
     dump = LOG.replace('last.log','draw-dump.bin')
-    outcome = dict(archive=str(root),crash=stats['crash_pc_far'],
+    outcome = dict(archive=str(root),crash=stats['crash_pc_far'],svc_break=stats['svc_break'],
+                   map_failure=stats['map_failure'],
                    previous_matches=after['files'].get(LOG.replace('last.log','prev.log'))==before['files'][LOG],
                    new_dump=bool(stats['capture_complete'] and after['files'].get(dump)
                                  and after['files'][dump]!=before['files'].get(dump)))
+    previous = before['results']['orbitals/last.log']
+    fields = ('least_free_MiB','zram_net_saved_MiB','zram_failed_stores','zram_fast_refaults_5s',
+              'maps_waited_then_succeeded','failed_cpu_maps','failed_gpu_maps','spills_returns_errors',
+              'map_failure','failed_wait','crash_pc_far','svc_break','clocks_MHz','capture_complete')
+    outcome['comparison'] = {name:[previous.get(name),stats.get(name)] for name in fields}
+    outcome['baseline_sha256'] = before['files'][LOG]
+    outcome['last_sha256'] = after['files'][LOG]
+    samples = folder/'watch'/'samples.jsonl'
+    if samples.exists():
+        records = samples.read_text().splitlines()
+        if records:
+            outcome.update(samples=len(records),elapsed_seconds=json.loads(records[-1])['elapsed'])
     (folder/'result.json').write_text(json.dumps(outcome,indent=2))
     print(outcome)
-    return 2 if outcome['crash'] else 3
+    if not outcome['previous_matches']:
+        raise RuntimeError('prev.log does not match baseline; archive requires inspection')
+    return 2 if outcome['crash'] or outcome['svc_break'] else 3
 
 
 def main():
@@ -70,8 +93,15 @@ def main():
     key = (c.BASE/'pair.bin').read_bytes()
     ip = str(c.discover(key))
     def call(*cmd):
-        with socket.create_connection((ip,6215),timeout=6) as sock:
-            return c.exchange(sock,key,*cmd)
+        # A timeout after sending a button does not tell us whether it was applied.
+        for attempt in range(3):
+            try:
+                with socket.create_connection((ip,6215),timeout=6) as sock:
+                    return c.exchange(sock,key,*cmd)
+            except (OSError,EOFError):
+                if cmd[0] not in (0,1) or attempt==2:
+                    raise
+                time.sleep(1)
     folder = c.BASE/'cycles'/str(time.time_ns())
     folder.mkdir(parents=True)
     print(folder,flush=True)

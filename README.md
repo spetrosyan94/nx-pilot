@@ -1,6 +1,6 @@
 ![NX Pilot • On-device testing](docs/cover.png)
 
-# NX Pilot
+# NX Pilot 0.1
 
 Test homebrew on a real Nintendo Switch from macOS. Replay a menu sequence, see the last screen before an exit, and compare diagnostic logs across builds.
 
@@ -17,17 +17,21 @@ Test homebrew on a real Nintendo Switch from macOS. Replay a menu sequence, see 
 | [USB collector](scripts/pilot_logs.py) | Reads SD logs via DBI MTP, records SHA-256 hashes and summarizes recognized Ounce2NX messages. |
 | [Test profiles](profiles) | Describe screen regions, expected transitions and timeouts. Reference images stay on your Mac. |
 
-The [Orbitals example](docs/orbitals.md) has 17 checkpoints from MTP to level loading and 13 for returning to MTP after an exit. A matching setup can repeat the same inputs across builds. A timeout, unknown screen or missing reference stops the script. Reaching a loading screen does not mean the level passed.
+The [Orbitals example](docs/orbitals.md) has 17 checkpoints from MTP to level loading and 13 for returning to MTP after an exit. On one calibrated console, the runner reached loading and collected logs automatically after the application exited. [Hardware notes](docs/device.md). A timeout, unknown screen or missing reference stops the script. Reaching a loading screen does not mean the level passed.
 
 ## Quick start
 
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m unittest discover -s tests
-bash scripts/autotest/build.sh
+git clone --branch 0.1 https://github.com/spetrosyan94/nx-pilot.git
+cd nx-pilot
+./nx-pilot setup
+```
+
+Start DBI → Run MTP responder on the connected console and close competing MTP clients. On the Mac run
+
+```sh
 ./nx-pilot status
 ./nx-pilot install-module
 ```

@@ -23,6 +23,9 @@ def summary(folder, filename="last.log"):
     stats = {
         "archive": folder.parent.name, "log": filename,
         "crash_pc_far": last(r"^E crash #.*? at (\S+), lr .*?, far (\S+)"),
+        "svc_break": last(r"^E game called svcBreak.*? at (\S+?), caller (\S+)"),
+        "failed_wait": last(r"P10: map (\d+) KiB rc ([1-9a-fA-F][0-9a-fA-F]*) tries (\d+)/\d+ empty \d+ ms (\d+) undo \S+ stop (\d+) spills \d+ high_KiB (\d+)"),
+        "map_failure": last(r"^E game memory: MapPhysicalMemory\(\S+ (\d+) KiB\) at (\S+) failed with (\S+).*?; (\d+) MiB free"),
         "gfx_timeout_ms": last(r"gfx: operation \d+ did not finish in (\d+) ms"),
         "zram_net_saved_MiB": last(r"memory zram: compressed .*?net saved (\d+) MiB"),
         "zram_failed_stores": last(r"memory zram: failed stores (\d+)"),

@@ -3,6 +3,44 @@ set -eu
 cd "$(dirname "$0")"
 umask 077
 case "${1:-}" in
+    --version) echo "NX Pilot 0.1"; exit 0 ;;
+    --help|-h|"")
+        cat <<'HELP'
+NX Pilot 0.1
+  ./nx-pilot setup                 Prepare the Mac and build a paired module
+  ./nx-pilot status                Check USB and DBI MTP
+  ./nx-pilot install-module        Install via DBI and verify by reading back
+  ./nx-pilot find | info | screen  Locate the paired Switch or inspect it
+  ./nx-pilot watch --seconds 30    Capture a sequence without input
+  ./nx-pilot run --plan FILE       Replay a calibrated local plan
+  ./nx-pilot orbitals              Run the calibrated Orbitals test cycle
+  ./nx-pilot pull [--game NAME]    Archive logs from DBI
+  ./nx-pilot detach                Disconnect the virtual controller
+See docs/setup.md and docs/testing.md for prerequisites and input commands.
+HELP
+        exit 0 ;;
+    setup)
+        for tool in git python3 docker; do
+            command -v "$tool" >/dev/null || { echo "Missing $tool. See docs/setup.md" >&2; exit 1; }
+        done
+        python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3,11) else "Python 3.11+ required")'
+        docker info >/dev/null || { echo "Start Docker and retry." >&2; exit 1; }
+        if [ -e build/autotest/bridge/nx-pilot.nsp ] && [ ! -s build/autotest/pair.bin ]; then
+            echo "Restore pair.bin from your private backup before rebuilding." >&2
+            exit 1
+        fi
+        if [ ! -x .venv/bin/python ]; then python3 -m venv .venv; fi
+        .venv/bin/python -m pip install -r requirements.txt
+        .venv/bin/python -m unittest discover -s tests
+        bash scripts/autotest/build.sh
+        echo "Ready. Start DBI MTP, then run ./nx-pilot status and ./nx-pilot install-module"
+        exit 0 ;;
+esac
+if [ ! -x .venv/bin/python ]; then
+    echo "Run ./nx-pilot setup first. See docs/setup.md" >&2
+    exit 1
+fi
+case "${1:-}" in
     orbitals) shift; exec .venv/bin/python scripts/autotest/orbitals.py "$@" ;;
     install-module) exec .venv/bin/python -I scripts/autotest/stage_module.py ;;
     status|pull|compare|games) exec .venv/bin/python -I scripts/pilot_logs.py "$@" ;;
