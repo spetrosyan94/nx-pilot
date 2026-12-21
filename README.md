@@ -2,7 +2,7 @@
 
 # NX Pilot 0.1
 
-Test homebrew on a real Nintendo Switch from macOS. Replay a menu sequence, see the last screen before an exit, and compare diagnostic logs across builds.
+**Run repeatable tests on a real Nintendo Switch from your Mac.** NX Pilot gives developers and AI agents a command-line interface to launch an installed build, replay controller input, check what appears on screen and collect diagnostic logs after a crash.
 
 [Установка](docs/setup.md) · [Сценарии](docs/testing.md) · [Проверки на консоли](docs/device.md) · [Для ИИ-агентов](AGENTS.md)
 
@@ -17,7 +17,18 @@ Test homebrew on a real Nintendo Switch from macOS. Replay a menu sequence, see 
 | [USB collector](scripts/pilot_logs.py) | Reads SD logs via DBI MTP, records SHA-256 hashes and summarizes recognized Ounce2NX messages. |
 | [Test profiles](profiles) | Describe screen regions, expected transitions and timeouts. Reference images stay on your Mac. |
 
-The [Orbitals example](docs/orbitals.md) has 17 checkpoints from MTP to level loading and 13 for returning to MTP after an exit. On one calibrated console, the runner reached loading and collected logs automatically after the application exited. [Hardware notes](docs/device.md). A timeout, unknown screen or missing reference stops the script. Reaching a loading screen does not mean the level passed.
+## A test run with Orbitals
+
+Once the build is installed and the [test profile is calibrated](docs/orbitals.md), a developer or an AI agent can run `./nx-pilot orbitals` from macOS.
+
+1. **Record a baseline.** NX Pilot reads the current logs over USB through DBI, then returns to HOME.
+2. **Replay the test.** The Mac checks screen images over Wi-Fi before sending controller input. The Orbitals profile follows 17 checkpoints through character selection to level loading.
+3. **Capture the failure.** If the application exits and HOME appears, the runner follows 13 checkpoints back to DBI and retrieves the new logs.
+4. **Compare runs.** Check the last confirmed screen and the log hashes to see what changed. An agent can repeat the same scenario after you install the next build.
+
+The runner stops on an unexpected screen, a missing reference or a timeout. The Orbitals test resumes an existing save and may trigger autosave.
+
+**[Verified on one console](docs/device.md)** — NX Pilot reached the loading screen and collected logs automatically after the game exited. Gameplay remains unverified.
 
 ## Quick start
 
