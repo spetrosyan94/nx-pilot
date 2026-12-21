@@ -73,6 +73,11 @@ class CycleTest(unittest.TestCase):
 
     def test_log_fields(self):
         self.assertFalse(any(valid(x) for x in ['../evil','.', '..','a/b','a.part']))
-        (self.path/'last.log').write_text('least in the run 8 MiB\n11 maps waited for a reclaim pass and then succeeded')
+        (self.path/'last.log').write_text('least in the run 8 MiB\n11 maps waited for a reclaim pass and then succeeded\n'
+                     'memory zram: compressed 3 chunks (net saved 2 MiB)\n'
+                     'memory zram: failed stores 1\nmemory zram: age_skips 9, fast_refaults_5s 3')
         stats=summary(self.path)
+        self.assertEqual(stats['zram_net_saved_MiB'],'2')
+        self.assertEqual(stats['zram_failed_stores'],'1')
+        self.assertEqual(stats['zram_fast_refaults_5s'],'3')
         self.assertEqual((stats['least_free_MiB'],stats['maps_waited_then_succeeded']),('8','11'))
