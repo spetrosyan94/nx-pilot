@@ -16,6 +16,12 @@ c = o.c
 
 
 class CycleTest(unittest.TestCase):
+    def test_pool_error_survives_successful_retry_elsewhere(self):
+        line = "NVN: pool restore at 0x123 size 0x200000 flags 0x64: 593 retries, rc 0x10801 owner=0 info=0 reserve=536 card=58"
+        (self.path/'last.log').write_text(line + '\n' + line.replace('0x10801','0x0'))
+        failure = summary(self.path)['pool_failure']
+        self.assertEqual((failure['reserve'],failure['card'],failure['bytes_hex']), ('536','58','0x200000'))
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

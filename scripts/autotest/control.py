@@ -1,5 +1,6 @@
 """NX Pilot client. Plan clicks require a matched frame. Manual commands act immediately."""
 import argparse
+from contextlib import contextmanager
 import io
 import ipaddress
 import json
@@ -43,6 +44,8 @@ def exchange(sock, key, op, button=0, title=0):
     data = AESGCM(key[32:]).decrypt(challenge, receive(sock, length), req)
     rc, active = struct.unpack_from('<IQ', data)
     if rc:
+        if op == 6 and rc == 1 and button == 0:
+            raise RuntimeError('display unavailable: install and restart NX Pilot 0.2, then check lbl access')
         raise RuntimeError(f'command {op} failed {rc:#x}, active {active:016x}')
     return active, data[12:]
 
@@ -182,17 +185,58 @@ def discover(key):
     raise RuntimeError('No paired Switch in local ARP cache. Check Wi-Fi and NX Pilot or pass IP.')
 
 
+def display(call, action='status'):
+    state, owned = struct.unpack('<II', call(6, {'status':0,'off':1,'on':2,'renew':3}[action])[1])
+    return {'panel': ('off','on','enabling','disabling')[state], 'leased': bool(owned)}
+
+
+@contextmanager
+def screen_session(call, enabled):
+    if not enabled:
+        yield call
+        return
+    # A legacy bridge rejects the status request before any action.
+    state = display(call)
+    if state['leased'] or state['panel'] != 'on':
+        raise RuntimeError('display not ready or already leased')
+    display(call,'off')
+    try:
+        last = time.monotonic()
+        def checked(*cmd):
+            nonlocal last
+            if time.monotonic()-last >= 5:
+                display(call,'renew')
+                last = time.monotonic()
+            return call(*cmd)
+        time.sleep(.4)
+        if display(call)['panel'] != 'off':
+            raise RuntimeError('panel did not turn off')
+        # Abort before sending input if capture became unavailable.
+        frame = decode(call(1)[1])
+        if max(high for _, high in frame.getextrema()) < 12:
+            raise RuntimeError('dark capture, check the panel and screenshot service')
+        yield checked
+    finally:
+        display(call,'on')
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['press','input','info','find','screen','watch','run','detach','title'])
+    parser.add_argument('action', choices=['display','press','input','info','find','screen','watch','run','detach','title'])
     parser.add_argument('ip',nargs='?',type=ipaddress.IPv4Address)
     parser.add_argument('--key',action='append',default=[])
     parser.add_argument('--axes',type=int,nargs=4,default=[0]*4)
     parser.add_argument('--ms',type=int,default=120)
     parser.add_argument('--game',type=lambda v:int(v,16))
     parser.add_argument('--plan',type=Path)
+    parser.add_argument('--screen-off',action='store_true')
+    parser.add_argument('--set',choices=['on','off','toggle','status'])
     parser.add_argument('--seconds',type=int,default=300)
     args = parser.parse_args()
+    if args.screen_off and args.action not in ('run','watch'):
+        parser.error('--screen-off requires watch or run')
+    if args.set and args.action!='display':
+        parser.error('--set requires display')
     if args.action=='input' and args.game is not None:
         parser.error('input does not support --game, use press')
     if args.action=='watch' and not 1<=args.seconds<=600:
@@ -211,7 +255,15 @@ def main():
         with socket.create_connection((str(args.ip),6215),timeout=5) as sock:
             return exchange(sock,key,*command)
     out = BASE/'runs'/str(time.time_ns())
-    if args.action in ('title','detach'):
+    if args.action=='display':
+        action=args.set or 'status'
+        if action=='toggle':
+            action='on' if display(call)['leased'] else 'off'
+        if action!='status':
+            display(call,action)
+            time.sleep(.4)
+        print(json.dumps(display(call)))
+    elif args.action in ('title','detach'):
         print(f"{call(0 if args.action=='title' else 3)[0]:016x}")
     elif args.action == 'info':
         active, data=call(4)
@@ -232,7 +284,8 @@ def main():
         path.write_bytes(jpg)
         print(path)
     elif args.action == 'watch':
-        run(call,[{'timeout':args.seconds}],out,args.game)
+        with screen_session(call,args.screen_off) as control:
+            run(control,[{'timeout':args.seconds}],out,args.game)
     else:
         if not args.plan:
             parser.error('run requires --plan')
@@ -243,7 +296,8 @@ def main():
                 parser.error('plan targets a different game')
             args.game,plan = game,plan['steps']
         try:
-            run(call,plan,out,args.game)
+            with screen_session(call,args.screen_off) as control:
+                run(control,plan,out,args.game)
         except BaseException:
             try:
                 call(3)

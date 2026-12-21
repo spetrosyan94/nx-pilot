@@ -24,7 +24,7 @@ cfg=json.loads((src/'sys-botbase.json').read_text())
 cfg['name']='nx-pilot'
 for k in ['program_id','program_id_range_min','program_id_range_max']:
     cfg[k]='0x4300000053544553'
-cfg['service_access']=['bsd:u','sfdnsres','set:sys','pm:dmnt','pm:info','hid:dbg','caps:sc','csrng','bsd:s','psm']
+cfg['service_access']=['bsd:u','sfdnsres','set:sys','pm:dmnt','pm:info','hid:dbg','caps:sc','csrng','bsd:s','psm','lbl']
 cfg['service_host']=[]
 cfg['filesystem_access']['permissions']='0x0'
 for obj in cfg['kernel_capabilities']:

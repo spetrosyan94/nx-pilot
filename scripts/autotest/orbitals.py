@@ -65,14 +65,16 @@ def report(folder,root,before,after):
     stats = after['results']['orbitals/last.log']
     dump = LOG.replace('last.log','draw-dump.bin')
     outcome = dict(archive=str(root),crash=stats['crash_pc_far'],svc_break=stats['svc_break'],
-                   map_failure=stats['map_failure'],
+                   map_failure=stats['map_failure'], pool_failure=stats.get('pool_failure'),
                    previous_matches=after['files'].get(LOG.replace('last.log','prev.log'))==before['files'][LOG],
                    new_dump=bool(stats['capture_complete'] and after['files'].get(dump)
                                  and after['files'][dump]!=before['files'].get(dump)))
     previous = before['results']['orbitals/last.log']
     fields = ('least_free_MiB','zram_net_saved_MiB','zram_failed_stores','zram_fast_refaults_5s',
+              'placement_full_growth_fast_sparse_queueKiB','raw_saved_restored','compute_moved_keys',
+              'logical_peak_MiB','scene_translations','fragment_counts',
               'maps_waited_then_succeeded','failed_cpu_maps','failed_gpu_maps','spills_returns_errors',
-              'map_failure','failed_wait','crash_pc_far','svc_break','clocks_MHz','capture_complete')
+              'pool_failure','map_failure','failed_wait','crash_pc_far','svc_break','clocks_MHz','capture_complete')
     outcome['comparison'] = {name:[previous.get(name),stats.get(name)] for name in fields}
     outcome['baseline_sha256'] = before['files'][LOG]
     outcome['last_sha256'] = after['files'][LOG]
@@ -110,9 +112,12 @@ def main():
     if LOG not in before['files']:
         raise RuntimeError('no baseline')
     try:
-        c.run(call,launch,folder/'launch',GAME)
-        monitor(call,folder/'watch')
-        return collect(call,folder,back,before)
+        screen_off = before.get('screen_off',False)
+        print('Screen off requested:',screen_off,flush=True)
+        with c.screen_session(call,screen_off) as control:
+            c.run(control,launch,folder/'launch',GAME)
+            monitor(control,folder/'watch')
+            return collect(control,folder,back,before)
     finally:
         try:
             call(3)

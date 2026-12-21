@@ -20,7 +20,9 @@ def summary(folder, filename="last.log"):
     def last(pattern):
         hits = re.findall(pattern, log, re.M)
         return hits[-1] if hits else None
+    failed_pool = last(r"NVN: pool restore at 0x[0-9a-f]+ size (0x[0-9a-f]+) flags (0x[0-9a-f]+): (\d+) retries, rc (0x[1-9a-f][0-9a-f]*) owner=\d+ info=\d+ reserve=(\d+) card=(\d+)")
     stats = {
+        "pool_failure": dict(zip(("bytes_hex", "flags", "retries", "rc", "reserve", "card"), failed_pool)) if failed_pool else None,
         "archive": folder.parent.name, "log": filename,
         "crash_pc_far": last(r"^E crash #.*? at (\S+), lr .*?, far (\S+)"),
         "svc_break": last(r"^E game called svcBreak.*? at (\S+?), caller (\S+)"),
@@ -34,8 +36,13 @@ def summary(folder, filename="last.log"):
         "maps_waited_then_succeeded": last(r"(\d+) maps waited for a reclaim pass and then succeeded"),
         "failed_cpu_maps": len(re.findall(r"^E game memory: MapPhysicalMemory\(", log, re.M)),
         "failed_gpu_maps": len(re.findall(r"^E NVN: memory pool .*mapping .*failed", log, re.M)),
+        "placement_full_growth_fast_sparse_queueKiB": last(r"P17: full (\d+) grow_fail (\d+) fast_place (\d+) sparse_pick (\d+) queued_KiB (\d+)"),
+        "raw_saved_restored": last(r"P18: raw saved (\d+) restored (\d+)"),
+        "compute_moved_keys": sorted(set(re.findall(r"P17: CS ([0-9a-f]+) moved [1-9a-f][0-9a-f]* ", log))),
+        "logical_peak_MiB": last(r"game memory: \d+ MiB logically mapped by the game .*?peak (\d+) MiB"),
+        "scene_translations": len(re.findall(r"^I P16: VS .*? scene GPU ", log, re.M)),
         "mapped_unbacked_MiB": last(r"game memory: (\d+) MiB logically mapped by the game .*?; (\d+) MiB currently without"),
-        "floor_MiB_counts": dict(collections.Counter(re.findall(r"P13: CPU map KiB \d+ floor (\d+)", log))),
+        "floor_MiB_counts": dict(collections.Counter(re.findall(r"P(?:13|15): CPU map KiB \d+ floor (\d+)", log))),
         "spills_returns_errors": last(r"spilled_chunks=(\d+), staged_back=(\d+).*?card_io_errors=(\d+)"),
         "clocks_MHz": last(r"clocks at present CPU (\d+) GPU (\d+) EMC (\d+)"),
         "capture_start": last(r"draw dump: started at present (\d+)"),
@@ -50,6 +57,12 @@ def summary(folder, filename="last.log"):
 
 def valid(name):
     return bool(name) and name not in ('.','..') and Path(name).name==name and '\\' not in name and not name.endswith('.part')
+
+
+def display_preference(c):
+    flag='/config/nx-pilot-screen-off.flag'
+    marker=b'NX Pilot 1\n'
+    return c.size(flag)==len(marker) and c.read(flag)==marker
 
 
 def archive(c, game=None):
@@ -85,7 +98,8 @@ def archive(c, game=None):
                 stats=summary(folder,log)
                 stats['archive']=root.name
                 results[name+'/'+log]=stats
-    data=json.dumps(dict(files=manifest,results=results),indent=2)
+    screen_off = display_preference(c)
+    data=json.dumps(dict(files=manifest,results=results,screen_off=screen_off),indent=2)
     (root/'summary.json').write_text(data)
     print(root,len(manifest),'files')
     print(json.dumps(results,indent=2))

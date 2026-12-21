@@ -3,13 +3,15 @@ set -eu
 cd "$(dirname "$0")"
 umask 077
 case "${1:-}" in
-    --version) echo "NX Pilot 0.1"; exit 0 ;;
+    --version) echo "NX Pilot 0.2"; exit 0 ;;
     --help|-h|"")
         cat <<'HELP'
-NX Pilot 0.1
+NX Pilot 0.2
   ./nx-pilot setup                 Prepare the Mac and build a paired module
   ./nx-pilot status                Check USB and DBI MTP
   ./nx-pilot install-module        Install via DBI and verify by reading back
+  ./nx-pilot install-display       Build and install the optional Switch toggle
+  ./nx-pilot display               Check panel state on a 0.2 module
   ./nx-pilot find | info | screen  Locate the paired Switch or inspect it
   ./nx-pilot watch --seconds 30    Capture a sequence without input
   ./nx-pilot run --plan FILE       Replay a calibrated local plan
@@ -42,6 +44,7 @@ if [ ! -x .venv/bin/python ]; then
 fi
 case "${1:-}" in
     orbitals) shift; exec .venv/bin/python scripts/autotest/orbitals.py "$@" ;;
+    install-display) bash scripts/display/build.sh; exec .venv/bin/python -I scripts/autotest/stage_module.py --display ;;
     install-module) exec .venv/bin/python -I scripts/autotest/stage_module.py ;;
     status|pull|compare|games) exec .venv/bin/python -I scripts/pilot_logs.py "$@" ;;
     *) NX_PILOT_ARP="$(arp -an)" exec .venv/bin/python scripts/autotest/control.py "$@" ;;

@@ -1,13 +1,13 @@
 # Установка NX Pilot
 
-## Первая установка 0.1
+## Первая установка 0.2
 
 Проверено на macOS с Python 3.14. Нужны Git, Python 3.11 или новее с venv, запущенный Docker и доступ к сети для загрузки зависимостей. На консоли должны быть Atmosphère, DBI и ovlSysmodules по пути `/switch/.overlays/ovlSysmodules.ovl`. На штатной системе без этих компонентов модуль не запустится.
 
 На Mac открой Терминал и выполни команды. Если уже скачал архив исходников, распакуй его, перейди в каталог с файлом nx-pilot и начни с setup.
 
 ```sh
-git clone --branch 0.1 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.2 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ./nx-pilot --version
@@ -21,7 +21,7 @@ cd nx-pilot
 
 1. Проверь наличие Atmosphère и менеджера Sysmodules в Tesla или Ultrahand. Закрой конкурирующие MTP-клиенты на Mac.
 2. Подключи USB и запусти DBI → Run MTP responder.
-3. На Mac выполни `./nx-pilot status`, затем `./nx-pilot install-module`. Установщик проверяет содержимое чтением с карты. Он не заменяет неизвестный бинарник. Для локальной версии Switch Test с совпадающим бинарником обновляется только подпись в toolbox.json.
+3. На Mac выполни `./nx-pilot status`, затем `./nx-pilot install-module`. Установщик проверяет содержимое чтением с карты. Он не заменяет неизвестный бинарник. Для управления экраном требуется новый модуль 0.2. Старый Switch Test и NX Pilot 0.1 нужно обновить по инструкции ниже.
 4. Закрой DBI. В Sysmodules → Dynamic включи NX Pilot кнопкой A. Если не нужен автоматический запуск при включении консоли, проверь Auto Start и при необходимости отключи его кнопкой Y. В [реализации ovlSysmodules](https://github.com/WerWolv/ovl-sysmodules/blob/master/source/gui_main.cpp) запуск может сам создать флаг.
 5. Подключи консоль и Mac к одной доверенной сети. Проверь `./nx-pilot find`, `./nx-pilot info`, `./nx-pilot screen`.
 

@@ -28,7 +28,35 @@ void __appInit(void) {
     if (R_FAILED(csrngInitialize()) || R_FAILED(socketInitializeDefault()) ||
         R_FAILED(pmdmntInitialize()) || R_FAILED(pminfoInitialize())) svcExitProcess();
 }
-void __appExit(void) { smExit(); }
+// No persistent brightness changes. Only restore a panel switched off by this lease.
+static bool panel_owned;
+static u64 panel_tick;
+static Result panel(u8 action, u32 *status) {
+    Result rc=lblInitialize();
+    if (R_FAILED(rc)) return rc;
+    LblBacklightSwitchStatus state;
+    rc=lblGetBacklightSwitchStatus(&state);
+    if (R_SUCCEEDED(rc)) {
+        *status=(u32)state;
+        if (action==1 && !panel_owned && state==LblBacklightSwitchStatus_Enabled) {
+            rc=lblSwitchBacklightOff(0);
+            if (R_SUCCEEDED(rc)) { panel_owned=true; panel_tick=armGetSystemTick(); }
+        } else if (action==2 && panel_owned) {
+            rc=lblSwitchBacklightOn(0);
+            if (R_SUCCEEDED(rc)) panel_owned=false;
+        } else if (action==3 && panel_owned &&
+                   (state==LblBacklightSwitchStatus_Disabled || state==LblBacklightSwitchStatus_Disabling)) {
+            panel_tick=armGetSystemTick();
+        } else if (action!=0 && action!=2) rc=1;
+    }
+    lblExit();
+    return rc;
+}
+static void panel_restore(void) {
+    u32 ignored;
+    if (panel_owned) panel(2,&ignored);
+}
+void __appExit(void) { panel_restore(); smExit(); }
 
 static HiddbgHdlsHandle device;
 static HiddbgHdlsSessionId session;
@@ -144,6 +172,14 @@ static void serve(int fd) {
         rc=0;
     } else if (cmd[0]==5 && !cmd[9] && !(cmd[3]&0xf0)) {
         rc=input(0,cmd);
+    } else if (cmd[0]==6 && cmd[1]<=3 && !expected) {
+        u32 state=0;
+        rc=panel(cmd[1],&state);
+        if (!rc) {
+            u32 result[]={state,(u32)panel_owned};
+            memcpy(plain+12,result,sizeof(result));
+            n=sizeof(result);
+        }
     }
     else rc=1;
     memcpy(plain,&rc,4);
@@ -162,6 +198,8 @@ int main(void) {
     struct sockaddr_in addr = {.sin_family=AF_INET,.sin_port=htons(6215),.sin_addr={.s_addr=INADDR_ANY}};
     if (fd<0 || bind(fd,(struct sockaddr *)&addr,sizeof(addr)) || listen(fd,2)) return 1;
     for (;;) {
+        if (panel_owned && armTicksToNs(armGetSystemTick()-panel_tick)>=20000000000ULL)
+            panel_restore();
         if (attached && armTicksToNs(armGetSystemTick()-last_input)>60000000000ULL) detach();
         fd_set fds;
         FD_ZERO(&fds);

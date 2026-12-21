@@ -1,0 +1,89 @@
+import io
+from pathlib import Path
+import struct
+import sys
+import unittest
+from unittest.mock import patch, Mock
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts/autotest'))
+import control as c
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
+from pilot_logs import display_preference
+
+
+class DisplayTest(unittest.TestCase):
+    def setUp(self):
+        self.ops = []
+        self.dark = False
+        self.owned = False
+        sleep = patch.object(c.time,'sleep')
+        sleep.start()
+        self.addCleanup(sleep.stop)
+
+    def call(self, op, arg=0):
+        self.ops.append((op,arg))
+        if op == 6:
+            if arg in (1,2):
+                self.owned = arg == 1
+            return 0, struct.pack('<II',int(not self.owned),int(self.owned))
+        buf = io.BytesIO()
+        c.Image.new('RGB',(320,180),'black' if self.dark else 'white').save(buf,'JPEG')
+        return 0,buf.getvalue()
+
+    def test_setting_requires_exact_marker(self):
+        card=Mock()
+        card.size.return_value=None
+        self.assertFalse(display_preference(card))
+        card.read.assert_not_called()
+        card.size.return_value=11
+        card.read.return_value=b'NX Pilot 0\n'
+        self.assertFalse(display_preference(card))
+        card.read.return_value=b'NX Pilot 1\n'
+        self.assertTrue(display_preference(card))
+        card.read.assert_called_with('/config/nx-pilot-screen-off.flag')
+
+    def test_disabled_no_commands(self):
+        with c.screen_session(self.call,False):
+            pass
+        self.assertEqual(self.ops,[])
+
+    def test_refresh_and_restore(self):
+        with patch.object(c.time,'monotonic',side_effect=[0,1,6,6]):
+            with c.screen_session(self.call,True) as send:
+                send(1)
+                send(1)
+        self.assertEqual(self.ops,[(6,0),(6,1),(6,0),(1,0),(1,0),(6,3),(1,0),(6,2)])
+
+    def test_dark_stops_before_input(self):
+        self.dark=True
+        with self.assertRaisesRegex(RuntimeError,'dark capture'):
+            with c.screen_session(self.call,True):
+                self.fail()
+        self.assertFalse(self.owned)
+
+    def test_interrupt(self):
+        with self.assertRaises(KeyboardInterrupt):
+            with c.screen_session(self.call,True):
+                raise KeyboardInterrupt
+        self.assertFalse(self.owned)
+
+    def test_unavailable(self):
+        def unsupported(*args):
+            self.ops.append(args)
+            raise RuntimeError('unsupported')
+        with self.assertRaisesRegex(RuntimeError,'unsupported'):
+            with c.screen_session(unsupported,True):
+                self.fail()
+        self.assertEqual(self.ops,[(6,0)])
+
+    def test_renew_failure_stops_input(self):
+        def fail_renew(*args):
+            if args == (6,3):
+                raise TimeoutError
+            return self.call(*args)
+        with patch.object(c.time,'monotonic',side_effect=[0,6]):
+            with self.assertRaises(TimeoutError):
+                with c.screen_session(fail_renew,True) as send:
+                    send(2,1)
+        self.assertFalse(self.owned)
+        self.assertNotIn((2,1),self.ops)
