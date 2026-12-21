@@ -1,0 +1,68 @@
+import io,os,socket,struct,sys,tempfile,threading,unittest
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+from autotest import control as c
+from pilot_logs import summary
+
+
+class AutoTest(unittest.TestCase):
+    def test_candidates(self):
+        arp = """? (192.168.1.4) at 1:2:3:4:5:6 on en0
+? (192.168.1.6) at (incomplete) on en0
+? (192.168.1.8) at 1:2:3:4:5:6 on en0 permanent
+? (224.0.0.251) at 1:2:3:4:5:6 on en0"""
+        self.assertEqual(list(map(str,c.candidates(arp,'192.168.1.4'))),['192.168.1.4'])
+
+    def test_exchange(self):
+        key=os.urandom(64)
+        a,b=socket.socketpair()
+        a.settimeout(2)
+        b.settimeout(2)
+        def peer():
+            with b:
+                challenge=os.urandom(12)
+                b.sendall(challenge)
+                req=c.receive(b,38)
+                cmd=c.AESGCM(key[:32]).decrypt(req[:12],req[12:],challenge)
+                data=struct.pack('<IQ',0,1234)+cmd
+                reply=c.AESGCM(key[32:]).encrypt(challenge,data,req)
+                b.sendall(struct.pack('<I',len(reply))+reply)
+        t=threading.Thread(target=peer)
+        t.start()
+        with a:
+            self.assertEqual(c.exchange(a,key,2,4,1234),(1234,struct.pack('<BBQ',2,4,1234)))
+        t.join()
+
+    def test_input(self):
+        cmd=c.pack_input(['A','HOME','LEFT'],[-127,0,127,0],120)
+        self.assertEqual(cmd,bytes([5,1,16,4,129,0,127,0,12,0]))
+        with self.assertRaises(ValueError): c.pack_input([], [128]*4,100)
+
+    def test_guard(self):
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)
+            ref=path/'ref.jpg'
+            c.Image.new('RGB',(320,180),'blue').save(ref)
+            commands=[]
+            def act(*args):
+                commands.append(args)
+                return 1234,ref.read_bytes()
+            step={'match':str(ref),'click':'A','timeout':0}
+            c.run(act,[step],path/'ok',game=1234)
+            self.assertEqual(commands,[(1,),(2,0,1234)])
+            for i,case in enumerate([dict(step),dict(step,tolerance=0)]):
+                commands.clear()
+                if i: c.Image.new('RGB',(320,180),'red').save(path/'red.jpg'); case['match']=str(path/'red.jpg')
+                with self.assertRaises(TimeoutError):
+                    c.run(act,[case],path/str(i),game=4567 if i==0 else 1234)
+                self.assertEqual(commands,[(1,)])
+
+    def test_summary(self):
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)
+            (path/'last.log').write_text('I P13: CPU map KiB 4 floor 14 tries 3\nI NVN draw dump: started at present 2\nE crash #0 on thread 44: data abort at main+0x123, lr main+0x2, far 0xa4\n')
+            s=summary(path)
+            self.assertEqual(s['floor_MiB_counts'],{'14':1})
+            self.assertEqual(s['crash_pc_far'],('main+0x123','0xa4'))
+            self.assertIn('capture_warning',s)
+            self.assertFalse(s['capture_complete'])

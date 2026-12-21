@@ -1,0 +1,5 @@
+[
+  {"screen":"home","match":"build/autotest/refs/home-orbitals-selected.jpg","click":"RIGHT","timeout":5,"tolerance":1.5},
+  {"screen":"home","match":"build/autotest/refs/home-bananza-selected.jpg","click":"LEFT","timeout":5,"tolerance":1.5},
+  {"screen":"home","match":"build/autotest/refs/home-orbitals-selected.jpg","timeout":5,"tolerance":1.5}
+]

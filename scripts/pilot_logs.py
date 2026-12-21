@@ -1,0 +1,140 @@
+"""Switch hardware test runner. Archive USB reads separately from control."""
+import argparse
+import collections
+import contextlib
+import datetime
+import hashlib
+import json
+from pathlib import Path
+import re
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+LOGS = ROOT / "build/logs"
+GAMES = '/switch/ounce2nx/games'
+SYSTEM = ('/atmosphere/crash_reports','/atmosphere/fatal_reports','/atmosphere/fatal_errors','/atmosphere/logs')
+def summary(folder, filename="last.log"):
+    log = (folder / filename).read_text(errors="replace")
+    def last(pattern):
+        hits = re.findall(pattern, log, re.M)
+        return hits[-1] if hits else None
+    stats = {
+        "archive": folder.parent.name, "log": filename,
+        "crash_pc_far": last(r"^E crash #.*? at (\S+), lr .*?, far (\S+)"),
+        "gfx_timeout_ms": last(r"gfx: operation \d+ did not finish in (\d+) ms"),
+        "least_free_MiB": last(r"least in the run (\d+) MiB"),
+        "maps_waited_then_succeeded": last(r"(\d+) maps waited for a reclaim pass and then succeeded"),
+        "failed_cpu_maps": len(re.findall(r"^E game memory: MapPhysicalMemory\(", log, re.M)),
+        "failed_gpu_maps": len(re.findall(r"^E NVN: memory pool .*mapping .*failed", log, re.M)),
+        "mapped_unbacked_MiB": last(r"game memory: (\d+) MiB logically mapped by the game .*?; (\d+) MiB currently without"),
+        "floor_MiB_counts": dict(collections.Counter(re.findall(r"P13: CPU map KiB \d+ floor (\d+)", log))),
+        "spills_returns_errors": last(r"spilled_chunks=(\d+), staged_back=(\d+).*?card_io_errors=(\d+)"),
+        "clocks_MHz": last(r"clocks at present CPU (\d+) GPU (\d+) EMC (\d+)"),
+        "capture_start": last(r"draw dump: started at present (\d+)"),
+        "capture_complete": bool(last(r"draw dump: wrote .*draw-dump.bin")),
+        "fragment_counts": [int(v) for v in re.findall(r"P6: draw \d+ valid 1 VS .*? FS (\d+)", log)],
+        "last_error": last(r"^E (?:game called svcBreak|crash #|gfx: operation).*"),
+    }
+    if stats['capture_start'] and int(stats['capture_start']) < 1100:
+        stats['capture_warning'] = 'early; menu not confirmed'
+    return stats
+
+
+def valid(name):
+    return bool(name) and name not in ('.','..') and Path(name).name==name and '\\' not in name and not name.endswith('.part')
+
+
+def archive(c, game=None):
+    root = LOGS / datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    root.mkdir(parents=True,mode=0o700)
+    games = [n for n in c.list(GAMES) if valid(n) and c.is_dir(GAMES+'/'+n+'/logs')]
+    if game and game not in games:
+        raise ValueError('No such game log directory')
+    dirs = list(SYSTEM)+[GAMES+'/'+n+'/logs' for n in games if not game or n==game]
+    manifest={}
+    def copy(folder,depth):
+        if not c.is_dir(folder): return
+        for name in c.list(folder):
+            if not valid(name): continue
+            remote=folder+'/'+name
+            if c.is_dir(remote):
+                if depth: copy(remote,depth-1)
+                continue
+            dest=root/remote.lstrip('/')
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            if dest.exists(): raise ValueError('duplicate file')
+            tmp=dest.with_name(name+'.part')
+            c.get(remote,str(tmp))
+            tmp.rename(dest)
+            with dest.open('rb') as f:
+                manifest[remote]=hashlib.file_digest(f,'sha256').hexdigest()
+    for folder in dirs: copy(folder,4)
+    results={}
+    for name in games:
+        folder=root/GAMES.lstrip('/')/name/'logs'
+        for log in ['last.log','prev.log']:
+            if (folder/log).is_file():
+                stats=summary(folder,log)
+                stats['archive']=root.name
+                results[name+'/'+log]=stats
+    data=json.dumps(dict(files=manifest,results=results),indent=2)
+    (root/'summary.json').write_text(data)
+    print(root,len(manifest),'files')
+    print(json.dumps(results,indent=2))
+
+
+def usb(args):
+    from o2n_dbi import DbiCard
+    import o2n_card
+    class Session(DbiCard):
+        def op(self, code, *p, **kw):
+            try:
+                return super().op(code, *p, **kw)
+            except o2n_card.CardError as e:
+                if code != 0x1002 or '201e' not in str(e).lower():
+                    raise
+                super().op(0x1003)
+                self.tx = -1
+                return super().op(0x1002, 1)
+    end = time.monotonic() + args.wait
+    while True:
+        try:
+            card = Session()
+            break
+        except o2n_card.CardError:
+            if time.monotonic() >= end:
+                raise
+            time.sleep(2)
+    with contextlib.closing(card) as c:
+        if args.action=='pull':
+            archive(c,args.game)
+        elif args.action=='games':
+            print(*[n for n in c.list(GAMES) if valid(n) and c.is_dir(GAMES+'/'+n)],sep='\n')
+        else:
+            print('DBI SD connected, NX Pilot present:',c.exists('/atmosphere/contents/4300000053544553/exefs.nsp'))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    sub = parser.add_subparsers(dest='action', required=True)
+    for name in ('status','games','pull'):
+        p = sub.add_parser(name)
+        p.add_argument('--wait', type=int, default=0)
+        p.add_argument('--game')
+    sub.add_parser('compare').add_argument('runs', nargs='+',type=Path)
+    args = parser.parse_args()
+    if args.action == 'compare':
+        for path in args.runs:
+            print(path,json.dumps(summary(path.parent,path.name), indent=2))
+    else:
+        from o2n_card import CardError
+        try:
+            usb(args)
+        except (CardError, ValueError) as exc:
+            parser.exit(1, str(exc)+'\n')
+
+
+if __name__ == '__main__':
+    main()

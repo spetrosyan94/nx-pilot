@@ -1,0 +1,20 @@
+# NX Pilot agent guide
+
+## Before controlling hardware
+
+- Read README.md, docs/setup.md and docs/testing.md. Check the current diff. Preserve local calibration files and existing runs.
+- Only use a paired console with permission. Never print pair.bin or pair.h. Keep binaries, screenshots, logs, save data and generated references outside Git. Never publish game assets, account information or device identifiers.
+- Run `./nx-pilot info` and inspect `./nx-pilot screen` locally. HOME can retain a suspended application's ID. Verify both the foreground screen and the expected application. Never infer a safe action from a black frame.
+- Use one controller client at a time. Stop on unexpected prompts, update dialogs, controller reassignment, missing references or a changed title. Never blindly retry a button after a network failure. Capture another screenshot first.
+- Run `./nx-pilot detach` after manual input. Do not force-close a running game or overwrite a save to finish a test.
+
+## Running a test
+
+- For Orbitals read docs/orbitals.md. Confirm USB, the MTP screen, menu language and local references. The cycle resumes the existing save and may trigger autosave. Do not run on another user's profile.
+- Compare the previous archive with the new one. Require changed last.log and verify that prev.log matches the baseline before attributing a crash to a specific run. Check dump hash, capture time and screen separately.
+- Report the last confirmed step, first failure, application ID, time interval, and archive location locally. Keep private paths and identifiers out of public documentation. Distinguish controller success, UI progress and game success.
+- After each meaningful test update docs/device.md with measured results and limitations. Record hypotheses separately. Keep unsuccessful cases that prevent repeat mistakes.
+
+## Before publishing
+
+Run `.venv/bin/python -m unittest discover -s tests`, validate profiles and inspect `git diff --cached --stat`. Keep third-party notices. Publish only reviewed source, original art and documentation. Never build a release containing pairing data.

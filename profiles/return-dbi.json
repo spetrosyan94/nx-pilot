@@ -1,0 +1,15 @@
+{"game": "010056b12a2c6000", "steps": [
+  {"match": "build/autotest/refs/home-after.jpg", "box": [10, 16, 80, 59], "stable": 2, "interval": 0.4, "timeout": 30, "tolerance": 2, "delay": 0.8, "screen": "home", "title": "0", "click": "RIGHT"},
+  {"match": "build/autotest/refs/home-sphaira.jpg", "box": [43, 16, 85, 59], "stable": 2, "interval": 0.4, "timeout": 20, "tolerance": 2, "delay": 0.8, "screen": "home", "title": "0", "click": "A"},
+  {"match": "build/autotest/refs/hb-first.jpg", "box": [3, 16, 20, 34], "stable": 2, "interval": 0.4, "timeout": 20, "tolerance": 5, "delay": 0.8, "screen": "home", "title": "03db12780bd84000", "click": "RIGHT"},
+  {"match": "build/autotest/refs/hb-next.jpg", "box": [21, 16, 38, 34], "stable": 2, "interval": 0.4, "timeout": 20, "tolerance": 5, "delay": 0.8, "screen": "home", "title": "03db12780bd84000", "click": "RIGHT"},
+  {"match": "build/autotest/refs/hb-dbi.jpg", "box": [105, 23, 135, 51], "stable": 2, "interval": 0.4, "timeout": 20, "tolerance": 5, "delay": 3, "screen": "home", "title": "03db12780bd84000", "click": "A"},
+  {"match": "build/autotest/refs/dbi-first.jpg", "box": [2, 12, 110, 14], "stable": 2, "interval": 0.4, "timeout": 20, "tolerance": 3, "delay": 0.8, "screen": "home", "title": "03db12780bd84000", "click": "UP"},
+  {"match": "build/autotest/refs/dbi-exit.jpg", "box": [2, 56, 110, 58], "stable": 2, "interval": 0.4, "timeout": 20, "tolerance": 3, "delay": 0.8, "screen": "home", "title": "03db12780bd84000", "click": "UP"},
+  {"match": "build/autotest/refs/dbi-settings.jpg", "box": [2, 54, 110, 56], "stable": 2, "interval": 0.4, "timeout": 20, "tolerance": 3, "delay": 0.8, "screen": "home", "title": "03db12780bd84000", "click": "UP"},
+  {"match": "build/autotest/refs/dbi-back.jpg", "box": [2, 52, 110, 54], "stable": 2, "interval": 0.4, "timeout": 20, "tolerance": 3, "delay": 0.8, "screen": "home", "title": "03db12780bd84000", "click": "UP"},
+  {"match": "build/autotest/refs/dbi-ftp.jpg", "box": [2, 48, 110, 50], "stable": 2, "interval": 0.4, "timeout": 20, "tolerance": 3, "delay": 0.8, "screen": "home", "title": "03db12780bd84000", "click": "UP"},
+  {"match": "build/autotest/refs/dbi-http.jpg", "box": [2, 46, 110, 48], "stable": 2, "interval": 0.4, "timeout": 20, "tolerance": 3, "delay": 0.8, "screen": "home", "title": "03db12780bd84000", "click": "UP"},
+  {"match": "build/autotest/refs/dbi-mtp.jpg", "box": [2, 44, 110, 46], "stable": 2, "interval": 0.4, "timeout": 20, "tolerance": 3, "delay": 0.8, "screen": "home", "title": "03db12780bd84000", "click": "A"},
+  {"match": "build/autotest/refs/mtp.jpg", "box": [35, 3, 125, 7], "stable": 2, "interval": 0.4, "timeout": 20, "tolerance": 5, "delay": 0.8, "screen": "home", "title": "03db12780bd84000"}
+]}

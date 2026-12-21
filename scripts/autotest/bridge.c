@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Controller and JPEG capture via libnx. No file or process memory commands.
+#include <switch.h>
+#include <mbedtls/gcm.h>
+#include <sys/socket.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+#include <string.h>
+#include <sys/time.h>
+#include "pair.h"
+
+u32 __nx_applet_type = AppletType_None;
+void __libnx_initheap(void) {
+    static u8 heap[0x240000];
+    extern void *fake_heap_start, *fake_heap_end;
+    fake_heap_start = heap;
+    fake_heap_end = heap + sizeof(heap);
+}
+
+void __appInit(void) {
+    svcSleepThread(1500000000ULL);
+    if (R_FAILED(smInitialize())) svcExitProcess();
+    if (R_FAILED(setsysInitialize())) svcExitProcess();
+    SetSysFirmwareVersion fw;
+    if (R_FAILED(setsysGetFirmwareVersion(&fw))) svcExitProcess();
+    hosversionSet(MAKEHOSVERSION(fw.major, fw.minor, fw.micro));
+    setsysExit();
+    if (R_FAILED(csrngInitialize()) || R_FAILED(socketInitializeDefault()) ||
+        R_FAILED(pmdmntInitialize()) || R_FAILED(pminfoInitialize())) svcExitProcess();
+}
+void __appExit(void) { smExit(); }
+
+static HiddbgHdlsHandle device;
+static HiddbgHdlsSessionId session;
+static u8 work[4096] __attribute__((aligned(4096)));
+static bool attached;
+static u64 last_input;
+
+static void detach(void) {
+    if (!attached) return;
+    hiddbgDetachHdlsVirtualDevice(device);
+    hiddbgReleaseHdlsWorkBuffer(session);
+    hiddbgExit();
+    attached = false;
+}
+
+static Result input(u8 index, const u8 *packed) {
+    static const u64 buttons[] = {HidNpadButton_A, HidNpadButton_B, HidNpadButton_Plus,
+        HidNpadButton_Minus, HidNpadButton_Left, HidNpadButton_Right,
+        HidNpadButton_Up, HidNpadButton_Down, HidNpadButton_X, HidNpadButton_Y,
+        HidNpadButton_L, HidNpadButton_R, HidNpadButton_StickL | HidNpadButton_StickR,
+        HidNpadButton_Minus | HidNpadButton_A, HidNpadButton_ZL, HidNpadButton_ZR,
+        HidNpadButton_StickL, HidNpadButton_StickR, HiddbgNpadButton_Home, HiddbgNpadButton_Capture};
+    if (index >= sizeof(buttons)/sizeof(*buttons)) return 1;
+    Result rc;
+    if (!attached) {
+        if (R_FAILED(rc = hiddbgInitialize())) return rc;
+        if (R_FAILED(rc = hiddbgAttachHdlsWorkBuffer(&session, work, sizeof(work)))) {
+            hiddbgExit();
+            return rc;
+        }
+        HiddbgHdlsDeviceInfo info = {.deviceType=HidDeviceType_FullKey3,
+                                    .npadInterfaceType=HidNpadInterfaceType_Bluetooth};
+        if (R_FAILED(rc = hiddbgAttachHdlsVirtualDevice(&device, &info))) {
+            hiddbgReleaseHdlsWorkBuffer(session);
+            hiddbgExit();
+            return rc;
+        }
+        attached = true;
+        svcSleepThread(300000000);
+    }
+    HiddbgHdlsState state = {.battery_level=4, .buttons=buttons[index]};
+    u64 duration = 120000000;
+    if (packed) {
+        state.buttons = packed[1] | (packed[2]<<8) | ((packed[3]&15)<<16);
+        state.analog_stick_l.x = (s8)packed[4] * 258;
+        state.analog_stick_l.y = (s8)packed[5] * 258;
+        state.analog_stick_r.x = (s8)packed[6] * 258;
+        state.analog_stick_r.y = (s8)packed[7] * 258;
+        duration = (packed[8] ? packed[8] : 1) * 10000000ULL;
+    }
+    rc = hiddbgSetHdlsState(device, &state);
+    svcSleepThread(duration);
+    state = (HiddbgHdlsState){.battery_level=4};
+    Result off = hiddbgSetHdlsState(device, &state);
+    last_input = armGetSystemTick();
+    if (rc || off) detach();
+    return rc ? rc : off;
+}
+
+static bool transfer(int fd, u8 *p, size_t n, bool output) {
+    while (n) {
+        ssize_t k = output ? send(fd,p,n,0) : recv(fd,p,n,0);
+        if (k <= 0) return false;
+        p += k;
+        n -= k;
+    }
+    return true;
+}
+
+// One fresh challenge per connection. Distinct keys in each direction.
+// Authenticated command = opcode, button, expected application ID (little endian).
+static void serve(int fd) {
+    static u8 plain[0x80000 + 12], wire[sizeof(plain)+16];
+    u8 nonce[12], cmd[10], req[38];
+    struct timeval tv = {.tv_sec=3};
+    setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&tv,sizeof(tv));
+    setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&tv,sizeof(tv));
+    if (R_FAILED(csrngGetRandomBytes(nonce,sizeof(nonce))) ||
+        !transfer(fd,nonce,12,true) || !transfer(fd,req,sizeof(req),false)) return;
+    mbedtls_gcm_context g;
+    mbedtls_gcm_init(&g);
+    if (mbedtls_gcm_setkey(&g, MBEDTLS_CIPHER_ID_AES,pair,256) ||
+        mbedtls_gcm_auth_decrypt(&g,10,req,12,nonce,12,req+22,16,req+12,cmd)) goto done;
+    u64 title=0,pid=0,expected=0,n=0;
+    memcpy(&expected,cmd+2,8);
+    Result rc = pmdmntGetApplicationProcessId(&pid);
+    if (!rc) rc = pminfoGetProgramId(&title,pid);
+    if (rc) title = 0;
+    if (cmd[0]==0) rc=0;
+    else if (cmd[0]==1) {
+        rc=capsscInitialize();
+        if (!rc) {
+            static u8 jpg[0x80000] __attribute__((aligned(4096)));
+            rc=capsscCaptureJpegScreenShot(&n,jpg,sizeof(jpg),ViLayerStack_Default,200000000);
+            capsscExit();
+            if (rc || n>sizeof(jpg)) { n=0; if (!rc) rc=1; }
+            else memcpy(plain+12,jpg,n);
+        }
+    } else if (cmd[0]==2 && title==expected) {
+        rc=input(cmd[1],NULL);
+    } else if (cmd[0]==3) { detach(); rc=0; }
+    else if (cmd[0]==4) {
+        u32 battery=UINT32_MAX;
+        PsmChargerType charger=(PsmChargerType)UINT32_MAX;
+        if (R_SUCCEEDED(psmInitialize())) {
+            psmGetBatteryChargePercentage(&battery);
+            psmGetChargerType(&charger);
+            psmExit();
+        }
+        u32 stats[]={hosversionGet(),battery,(u32)charger,(u32)attached};
+        memcpy(plain+12,stats,sizeof(stats));
+        n=sizeof(stats);
+        rc=0;
+    } else if (cmd[0]==5 && !cmd[9] && !(cmd[3]&0xf0)) {
+        rc=input(0,cmd);
+    }
+    else rc=1;
+    memcpy(plain,&rc,4);
+    memcpy(plain+4,&title,8);
+    if (mbedtls_gcm_setkey(&g,MBEDTLS_CIPHER_ID_AES,pair+32,256) ||
+        mbedtls_gcm_crypt_and_tag(&g,MBEDTLS_GCM_ENCRYPT,n+12,nonce,12,req,sizeof(req),
+                                  plain,wire,16,wire+n+12)) goto done;
+    u32 len=28+n;
+    if (transfer(fd,(u8 *)&len,4,true)) transfer(fd,wire,len,true);
+done:
+    mbedtls_gcm_free(&g);
+}
+
+int main(void) {
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in addr = {.sin_family=AF_INET,.sin_port=htons(6215),.sin_addr={.s_addr=INADDR_ANY}};
+    if (fd<0 || bind(fd,(struct sockaddr *)&addr,sizeof(addr)) || listen(fd,2)) return 1;
+    for (;;) {
+        if (attached && armTicksToNs(armGetSystemTick()-last_input)>60000000000ULL) detach();
+        fd_set fds;
+        FD_ZERO(&fds);
+        FD_SET(fd,&fds);
+        struct timeval timeout={.tv_sec=2};
+        int ready=select(fd+1,&fds,NULL,NULL,&timeout);
+        if (ready<0) { svcSleepThread(1000000000); continue; }
+        if (!ready) continue;
+        int client=accept(fd,NULL,NULL);
+        if (client>=0) { serve(client); close(client); }
+    }
+}

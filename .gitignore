@@ -1,0 +1,16 @@
+build/
+.venv/
+__pycache__/
+*.nsp
+*.bin
+*.jpg
+.DS_Store
+.env*
+*.log
+*.jpeg
+*.nro
+*.elf
+*.nso
+pair.h
+paired-ip
+*.dmp

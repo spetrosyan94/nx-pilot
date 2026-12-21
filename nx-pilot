@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+umask 077
+case "${1:-}" in
+    orbitals) shift; exec .venv/bin/python scripts/autotest/orbitals.py "$@" ;;
+    install-module) exec .venv/bin/python -I scripts/autotest/stage_module.py ;;
+    status|pull|compare|games) exec .venv/bin/python -I scripts/pilot_logs.py "$@" ;;
+    *) NX_PILOT_ARP="$(arp -an)" exec .venv/bin/python scripts/autotest/control.py "$@" ;;
+esac

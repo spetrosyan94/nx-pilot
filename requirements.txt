@@ -1,0 +1,5 @@
+libusb1==3.4.0
+libusb-package==1.0.30.1
+importlib-resources==7.1.0
+cryptography>=42
+Pillow>=10
