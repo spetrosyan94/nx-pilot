@@ -1,5 +1,7 @@
 # NX Pilot Desktop 0.6.0
 
+[Install in 3 steps](install.md#english) · [Установка в 3 шага](install.md#русский)
+
 The packaged client includes Python, Qt, the USB libraries, an unpaired module template and overlay 0.5.1. No Docker or Python setup is required for end users. Switch hardware validation of this installer is pending. Keep your existing working module 0.3 if you have one.
 
 ## First connection

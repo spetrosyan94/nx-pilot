@@ -2,11 +2,11 @@
 
 # NX Pilot 0.6.0
 
-[Desktop preview](docs/desktop.md) · macOS, Windows and Linux packaging · USB or microSD installation · import an existing pairing
+**Desktop preview** · [Install in 3 steps](docs/install.md#english) · [Установка в 3 шага](docs/install.md#русский) · macOS / Windows / Linux
 
 **Test on a real Nintendo Switch from your computer.** Replay controller input, watch the screen, see whether the game is producing sound and collect logs and frame dumps after a run. Developers and AI agents use the same CLI.
 
-[Get started](#quick-start) · [Установка](docs/setup.md) · [Сценарии](docs/testing.md) · [Проверки на консоли](docs/device.md) · [Для ИИ-агентов](AGENTS.md) · [Changelog](CHANGELOG.md)
+[Get started](docs/install.md#english) · [Установка](docs/install.md#русский) · [Сценарии](docs/testing.md) · [Проверки на консоли](docs/device.md) · [Для ИИ-агентов](AGENTS.md) · [Changelog](CHANGELOG.md)
 
 ## Choose a connection
 
@@ -68,7 +68,7 @@ The runner stops on an unexpected screen, a missing reference or a timeout. The 
 
 **[Verified on one console](docs/device.md)** — NX Pilot reached the loading screen and collected logs automatically after the game exited. Gameplay remains unverified.
 
-## Quick start
+## Build from source
 
 For the graphical installer, see [Desktop](docs/desktop.md). The commands below build the original macOS client from source.
 

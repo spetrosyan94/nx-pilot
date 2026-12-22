@@ -1,14 +1,6 @@
 # Установка NX Pilot
 
-[Desktop 0.6.0](desktop.md) · Модуль 0.3 и оверлей 0.5.1 можно оставить. Для Desktop импортируй свой pair.bin. Данные клиента хранятся в ~/.nx-pilot/build.
-
-## Готовое приложение
-
-На Mac открой NX Pilot.app. В Windows распакуй весь архив и запусти nx-pilot.exe. В Linux дай NX-Pilot.AppImage право на исполнение. Python и Docker нужны только при сборке из исходников.
-
-1. Для уже настроенной консоли выбери **Import pair.bin** и файл build/autotest/pair.bin из исходного проекта. Переходи к шагу 3.
-2. Для новой установки нужны Atmosphère и ovlSysmodules. Подключи Switch по USB, открой DBI → Run MTP responder и нажми **Install via USB**. Если USB занят системным драйвером, выключи Switch, подключи карту к компьютеру и через **Install on microSD** выбери её корень. После проверки безопасно извлеки карту и верни в консоль.
-3. Включи NX Pilot в Sysmodules → Dynamic. Подключи устройства к одной доверенной сети. Нажми **Find Switch**, затем **Console info** и **Capture screen**.
+[Установка приложения за 3 шага](install.md#русский) · [English](install.md#english)
 
 ## Сборка CLI 0.6.0 на Mac
 
