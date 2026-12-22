@@ -1,6 +1,6 @@
 # Сценарии и журналы NX Pilot
 
-[Desktop 0.6.5](desktop.md) · Для обновления модуля и оверлея используй Install / Update NX Pilot через DBI. Для Desktop импортируй свой pair.bin. Данные клиента хранятся в ~/.nx-pilot/build.
+[Desktop 0.6.6](desktop.md) · Для обновления модуля и оверлея используй Install / Update NX Pilot через DBI. Для Desktop импортируй свой pair.bin. Данные клиента хранятся в ~/.nx-pilot/build.
 
 [Живой звук O2NX и анализ прерываний](audio.md) · [Результаты измерений](device.md)
 

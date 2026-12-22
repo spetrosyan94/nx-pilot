@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.6
+
+- Fixed the duplicate version in Sysmodules. The module name is **NX Pilot** and the version appears separately. Use **Install / Update NX Pilot** via DBI to refresh the existing entry without removing settings or pairing.
+
 ## 0.6.5
 
 - Use **Show Switch screen** to start a preview that refreshes every two seconds. **Hide Switch screen** stops requests and restores the cover. Preview is off at launch and stores no screenshots.

@@ -1,4 +1,4 @@
-# NX Pilot Desktop 0.6.5
+# NX Pilot Desktop 0.6.6
 
 [Install in 3 steps](install.md#english) · [Установка в 3 шага](install.md#русский)
 
@@ -31,4 +31,4 @@ Run python desktop/package.py on each target OS and python desktop/smoke.py with
 
 ## Publishing
 
-Push a version tag such as `0.6.5` or `v0.6.5` matching the Desktop version and a single `## 0.6.5` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+Push a version tag such as `0.6.6` or `v0.6.6` matching the Desktop version and a single `## 0.6.6` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.

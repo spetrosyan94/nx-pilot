@@ -17,7 +17,7 @@ FILES = (BOOT, MODULE, META, stage.OVERLAY, AUDIO, *PREFS)
 
 
 def metadata(version):
-    return json.dumps(dict(name='NX Pilot '+version, tid=stage.TID,
+    return json.dumps(dict(name='NX Pilot', tid=stage.TID,
                            requires_reboot=False, version=version)).encode()
 
 

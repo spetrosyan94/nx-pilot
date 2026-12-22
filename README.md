@@ -1,6 +1,6 @@
 ![NX Pilot • On-device testing](docs/cover.png)
 
-# NX Pilot 0.6.5
+# NX Pilot 0.6.6
 
 **Desktop preview** · [Install in 3 steps](docs/install.md#english) · [Установка в 3 шага](docs/install.md#русский) · macOS / Windows / Linux
 
@@ -75,7 +75,7 @@ For the graphical installer, see [Desktop](docs/desktop.md). The commands below 
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-git clone --branch 0.6.5 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.6.6 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ```

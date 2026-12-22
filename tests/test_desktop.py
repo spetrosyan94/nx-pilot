@@ -1,4 +1,5 @@
 import hashlib
+import json
 from pathlib import Path
 import struct
 import sys
@@ -126,6 +127,18 @@ class MaintenanceTests(unittest.TestCase):
         m.maintain(self.card,self.key,self.backups)
         self.assertEqual(self.files,{'/switch/.overlays/ovlSysmodules.ovl':b'other'})
         self.assertTrue(self.key.exists())
+
+    def test_repair_duplicate_version(self):
+        m = self.m
+        self.apply()
+        self.files[m.META] = json.dumps(dict(name='NX Pilot 1.0', tid=m.stage.TID,
+                                            version='1.0', requires_reboot=False)).encode()
+        self.card.op.reset_mock()
+        self.apply()
+        self.card.op.assert_called_once_with(0x100b,m.META,0)
+        meta = json.loads(self.files[m.META])
+        self.assertEqual(meta['name'], 'NX Pilot')
+        self.assertEqual(meta['version'], '1.0')
 
     def test_wrong_pair(self):
         self.key.write_bytes(b'x'*64)
