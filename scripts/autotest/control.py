@@ -2,6 +2,7 @@
 import argparse
 from contextlib import contextmanager
 import io
+import hmac
 import ipaddress
 import json
 import os
@@ -45,7 +46,7 @@ def exchange(sock, key, op, button=0, title=0):
     rc, active = struct.unpack_from('<IQ', data)
     if rc:
         if op == 6 and rc == 1 and button == 0:
-            raise RuntimeError('display unavailable: install and restart NX Pilot 0.2, then check lbl access')
+            raise RuntimeError('display unavailable: install and restart NX Pilot 0.3, then check lbl access')
         raise RuntimeError(f'command {op} failed {rc:#x}, active {active:016x}')
     return active, data[12:]
 
@@ -170,11 +171,63 @@ def candidates(arp, previous):
         yield addr
 
 
+def discovery_packet(key, nonce, reply=False):
+    body = (b'NXP!' if reply else b'NXP?') + nonce
+    return body + hmac.digest(key, body, 'sha256')
+
+
+def local_lans(config):
+    for block in re.split(r'(?m)^(?=\S)', config):
+        if not re.match(r'en\d+:', block):
+            continue
+        for ip, mask, dest in re.findall(
+                r'inet ([\d.]+) netmask (0x[\da-fA-F]+) broadcast ([\d.]+)', block):
+            try:
+                network = ipaddress.IPv4Network((ip, str(ipaddress.IPv4Address(int(mask,16)))), strict=False)
+            except ValueError:
+                continue
+            if (network.prefixlen <= 30 and str(network.broadcast_address) == dest and
+                    any(network.subnet_of(ipaddress.IPv4Network(cidr))
+                        for cidr in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'))):
+                yield ip, network
+
+
+def paired_lan(key):
+    try:
+        config = subprocess.check_output(['/sbin/ifconfig','-a'], text=True,timeout=2)
+    except (OSError, subprocess.SubprocessError):
+        return
+    for ip, network in local_lans(config):
+        nonce = os.urandom(16)
+        expected = discovery_packet(key,nonce,True)
+        try:
+            with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as udp:
+                udp.setsockopt(socket.SOL_SOCKET,socket.SO_BROADCAST,1)
+                udp.bind((ip,0))
+                udp.sendto(discovery_packet(key,nonce),(str(network.broadcast_address),6215))
+                deadline = time.monotonic()+0.8
+                while (left := deadline-time.monotonic()) > 0:
+                    udp.settimeout(left)
+                    packet,(source,port) = udp.recvfrom(53)
+                    if port == 6215 and hmac.compare_digest(expected,packet):
+                        addr = ipaddress.IPv4Address(source)
+                        if addr in network and source != ip:
+                            yield addr
+                            break
+        except OSError:
+            continue
+
+
 def discover(key):
     saved = BASE / 'paired-ip'
     previous = saved.read_text().strip() if saved.exists() else ''
     arp = os.environ.get('NX_PILOT_ARP') or subprocess.check_output(['arp','-an'], text=True)
-    for addr in candidates(arp, previous):
+    def targets():
+        yield from candidates('',previous)
+        yield from paired_lan(key)
+        # Compatibility with the TCP-only 0.2 release.
+        yield from (a for a in candidates(arp,'') if str(a)!=previous)
+    for addr in targets():
         try:
             with socket.create_connection((str(addr),6215), timeout=1.5) as sock:
                 exchange(sock,key,0)
@@ -182,7 +235,10 @@ def discover(key):
             continue
         saved.write_text(str(addr))
         return addr
-    raise RuntimeError('No paired Switch in local ARP cache. Check Wi-Fi and NX Pilot or pass IP.')
+    detail = 'Last address unresolved on LAN.' if previous and f'({previous}) at (incomplete)' in arp else ''
+    if detail:
+        raise RuntimeError('No paired Switch replied. The saved IP has no ARP entry yet. USB and LAN connectivity are independent.')
+    raise RuntimeError('No paired Switch replied. Check the module and local TCP reachability.')
 
 
 def display(call, action='status'):
@@ -205,7 +261,19 @@ def screen_session(call, enabled):
         def checked(*cmd):
             nonlocal last
             if time.monotonic()-last >= 5:
-                display(call,'renew')
+                try:
+                    display(call,'renew')
+                except RuntimeError:
+                    # HOME and controller input can wake the panel without
+                    # ending the lease. Never override a manual release.
+                    if display(call) != {'panel':'on','leased':True}:
+                        raise
+                    display(call,'on')
+                    display(call,'off')
+                    time.sleep(.25)
+                    if display(call) != {'panel':'off','leased':True}:
+                        raise RuntimeError('could not restore test blanking')
+                    print('Display blanked again after wake',flush=True)
                 last = time.monotonic()
             return call(*cmd)
         time.sleep(.4)
@@ -247,7 +315,10 @@ def main():
     if len(key)!=64:
         raise ValueError('pairing data missing')
     if args.ip is None or args.action == 'find':
-        args.ip = discover(key)
+        try:
+            args.ip = discover(key)
+        except RuntimeError as error:
+            parser.exit(1, f"{error}\n")
     if args.action == 'find':
         print(args.ip)
         return

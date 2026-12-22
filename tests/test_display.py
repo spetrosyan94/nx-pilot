@@ -87,3 +87,31 @@ class DisplayTest(unittest.TestCase):
                     send(2,1)
         self.assertFalse(self.owned)
         self.assertNotIn((2,1),self.ops)
+
+    def test_home_wake_reblanks_only_owned_screen(self):
+        def woke(*args):
+            if args == (6,3):
+                self.dark_wake = True
+                raise RuntimeError('panel awake')
+            if args == (6,0) and getattr(self,'dark_wake',False):
+                self.dark_wake = False
+                return 0,struct.pack('<II',1,1)
+            return self.call(*args)
+        with patch.object(c.time,'monotonic',side_effect=[0,6,6]):
+            with c.screen_session(woke,True) as send:
+                send(1)
+        self.assertEqual(self.ops.count((6,1)),2)
+        self.assertFalse(self.owned)
+
+    def test_manual_release_stays_visible(self):
+        def released(*args):
+            if args == (6,3):
+                self.owned = False
+                raise RuntimeError('released')
+            return self.call(*args)
+        with patch.object(c.time,'monotonic',side_effect=[0,6]):
+            with self.assertRaisesRegex(RuntimeError,'released'):
+                with c.screen_session(released,True) as send:
+                    send(2,1)
+        self.assertEqual(self.ops.count((6,1)),1)
+        self.assertNotIn((2,1),self.ops)

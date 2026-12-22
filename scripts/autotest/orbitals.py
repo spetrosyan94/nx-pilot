@@ -72,8 +72,10 @@ def report(folder,root,before,after):
     previous = before['results']['orbitals/last.log']
     fields = ('least_free_MiB','zram_net_saved_MiB','zram_failed_stores','zram_fast_refaults_5s',
               'placement_full_growth_fast_sparse_queueKiB','raw_saved_restored','compute_moved_keys',
+              'pool_free_KiB_initial_restored','early_raw_rejected_zero_age_cold','state_cooldown_shortened',
               'logical_peak_MiB','scene_translations','fragment_counts',
               'maps_waited_then_succeeded','failed_cpu_maps','failed_gpu_maps','spills_returns_errors',
+              'sd_slots','pool_ms_restored_admitted_stop_rc','failed_restore','sd_pieces_pauses_max_read_wait_us',
               'pool_failure','map_failure','failed_wait','crash_pc_far','svc_break','clocks_MHz','capture_complete')
     outcome['comparison'] = {name:[previous.get(name),stats.get(name)] for name in fields}
     outcome['baseline_sha256'] = before['files'][LOG]

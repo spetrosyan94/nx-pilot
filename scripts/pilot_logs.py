@@ -21,7 +21,22 @@ def summary(folder, filename="last.log"):
         hits = re.findall(pattern, log, re.M)
         return hits[-1] if hits else None
     failed_pool = last(r"NVN: pool restore at 0x[0-9a-f]+ size (0x[0-9a-f]+) flags (0x[0-9a-f]+): (\d+) retries, rc (0x[1-9a-f][0-9a-f]*) owner=\d+ info=\d+ reserve=(\d+) card=(\d+)")
+    slots = last(r"^I SD slots: reserved=(\d+) adjacent=(\d+)\s*$")
+    sd_slots = None
+    if slots:
+        reserved, adjacent = map(int, slots)
+        sd_slots = dict(reserved=reserved, adjacent=adjacent,
+                        adjacent_pct=round(100 * adjacent / (reserved - 1), 2)
+                        if reserved > 1 and adjacent < reserved else None)
+    # A successful pool can follow a failed one. Match only adjacent diagnostics.
+    failed_restore = last(
+        r"^I P21: pool free_KiB (\d+) initial_pages (\d+) restored (\d+)\r?\n"
+        r"I P12: pool ms (\d+) restored \3 reserve_admissions (\d+) stop (\d+) rc ([1-9a-fA-F][0-9a-fA-F]*)\r?$")
     stats = {
+        "failed_restore": dict(zip(("free_KiB","initial","restored","ms","admitted","stop","rc"), failed_restore)) if failed_restore else None,
+        "sd_pieces_pauses_max_read_wait_us": last(r"(\d+) spill pieces, (\d+) pauses; longest read behind write (\d+) us"),
+        "sd_slots": sd_slots,
+        "pool_ms_restored_admitted_stop_rc": last(r"P12: pool ms (\d+) restored (\d+) reserve_admissions (\d+) stop (\d+) rc (\S+)"),
         "pool_failure": dict(zip(("bytes_hex", "flags", "retries", "rc", "reserve", "card"), failed_pool)) if failed_pool else None,
         "archive": folder.parent.name, "log": filename,
         "crash_pc_far": last(r"^E crash #.*? at (\S+), lr .*?, far (\S+)"),
@@ -37,6 +52,9 @@ def summary(folder, filename="last.log"):
         "failed_cpu_maps": len(re.findall(r"^E game memory: MapPhysicalMemory\(", log, re.M)),
         "failed_gpu_maps": len(re.findall(r"^E NVN: memory pool .*mapping .*failed", log, re.M)),
         "placement_full_growth_fast_sparse_queueKiB": last(r"P17: full (\d+) grow_fail (\d+) fast_place (\d+) sparse_pick (\d+) queued_KiB (\d+)"),
+        "pool_free_KiB_initial_restored": last(r"P21: pool free_KiB (\d+) initial_pages (\d+) restored (\d+)"),
+        "early_raw_rejected_zero_age_cold": last(r"P21: early_raw (\d+) rejected (\d+) zero_wait (\d+) age (\d+) cold (\d+)"),
+        "state_cooldown_shortened": last(r"P22: state (\d+) cooldown (\d+) shortened (\d+)"),
         "raw_saved_restored": last(r"P18: raw saved (\d+) restored (\d+)"),
         "compute_moved_keys": sorted(set(re.findall(r"P17: CS ([0-9a-f]+) moved [1-9a-f][0-9a-f]* ", log))),
         "logical_peak_MiB": last(r"game memory: \d+ MiB logically mapped by the game .*?peak (\d+) MiB"),

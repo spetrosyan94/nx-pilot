@@ -47,16 +47,16 @@ public:
         auto list = new tsl::elm::List();
         int state = setting();
         if (state >= 0) {
-            auto option = new tsl::elm::ToggleListItem("Гасить экран", state == 1, "Вкл", "Выкл");
-            auto note = new tsl::elm::ListItem("При старте автотеста");
+            auto option = new tsl::elm::ToggleListItem("Screen off during tests", state == 1, "On", "Off");
+            auto note = new tsl::elm::ListItem("Applies to the next test");
             option->setStateChangedListener([option,note](bool value) {
                 bool ok = save(value);
                 if (!ok) option->setState(setting() == 1);
-                note->setText(ok ? "При старте автотеста" : "Ошибка записи на SD");
+                note->setText(ok ? "Applies to the next test" : "SD card write failed");
             });
             list->addItem(option);
             list->addItem(note);
-        } else list->addItem(new tsl::elm::ListItem("Проверьте настройки на SD"));
+        } else list->addItem(new tsl::elm::ListItem("Check SD card settings"));
         frame->setContent(list);
         return frame;
     }

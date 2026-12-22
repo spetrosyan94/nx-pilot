@@ -2,6 +2,7 @@
 // Controller and JPEG capture via libnx. No file or process memory commands.
 #include <switch.h>
 #include <mbedtls/gcm.h>
+#include <mbedtls/md.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
 #include <unistd.h>
@@ -193,10 +194,34 @@ done:
     mbedtls_gcm_free(&g);
 }
 
+/* Discovery carries no commands or console identifiers. One fixed-size
+   authenticated reply per valid probe. TCP still authenticates every command. */
+static void discovery_reply(int fd) {
+    struct sockaddr_in peer = {0};
+    socklen_t len = sizeof(peer);
+    u8 packet[53], expected[32];
+    if (recvfrom(fd,packet,sizeof(packet),0,(struct sockaddr *)&peer,&len)!=52 ||
+        len!=sizeof(peer) || peer.sin_family!=AF_INET || memcmp(packet,"NXP?",4)) return;
+    const mbedtls_md_info_t *md=mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
+    if (!md || mbedtls_md_hmac(md,pair,sizeof(pair),packet,20,expected)) return;
+    unsigned bad=0;
+    for (unsigned i=0;i<32;i++) bad |= expected[i]^packet[20+i];
+    if (bad) return;
+    packet[3]='!';
+    if (!mbedtls_md_hmac(md,pair,sizeof(pair),packet,20,packet+20))
+        sendto(fd,packet,52,0,(struct sockaddr *)&peer,len);
+}
+
 int main(void) {
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     struct sockaddr_in addr = {.sin_family=AF_INET,.sin_port=htons(6215),.sin_addr={.s_addr=INADDR_ANY}};
     if (fd<0 || bind(fd,(struct sockaddr *)&addr,sizeof(addr)) || listen(fd,2)) return 1;
+    int discovery=socket(AF_INET, SOCK_DGRAM, 0);
+    if (discovery>=0 && (discovery>=FD_SETSIZE ||
+        bind(discovery,(struct sockaddr *)&addr,sizeof(addr)))) {
+        close(discovery);
+        discovery=-1;
+    }
     for (;;) {
         if (panel_owned && armTicksToNs(armGetSystemTick()-panel_tick)>=20000000000ULL)
             panel_restore();
@@ -204,10 +229,13 @@ int main(void) {
         fd_set fds;
         FD_ZERO(&fds);
         FD_SET(fd,&fds);
+        if (discovery>=0) FD_SET(discovery,&fds);
         struct timeval timeout={.tv_sec=2};
-        int ready=select(fd+1,&fds,NULL,NULL,&timeout);
+        int ready=select((discovery>fd ? discovery : fd)+1,&fds,NULL,NULL,&timeout);
         if (ready<0) { svcSleepThread(1000000000); continue; }
         if (!ready) continue;
+        if (discovery>=0 && FD_ISSET(discovery,&fds)) discovery_reply(discovery);
+        if (!FD_ISSET(fd,&fds)) continue;
         int client=accept(fd,NULL,NULL);
         if (client>=0) { serve(client); close(client); }
     }

@@ -6,6 +6,30 @@ from pilot_logs import summary
 
 
 class AutoTest(unittest.TestCase):
+    def test_sd_slots(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            log = root/'last.log'
+            log.write_text('I P22: state 2 cooldown 3 shortened 1\n')
+            self.assertIsNone(summary(root)['sd_slots'])
+            log.write_text('I SD slots: reserved=1 adjacent=0\n')
+            self.assertIsNone(summary(root)['sd_slots']['adjacent_pct'])
+            with log.open('a') as f:
+                f.write('I SD slots: reserved=11 adjacent=7\nI SD slots: reserved=12 adjacent=')
+            self.assertEqual(summary(root)['sd_slots'],dict(reserved=11,adjacent=7,adjacent_pct=70.0))
+
+    def test_failed_restore_before_success(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root/'last.log').write_text(
+                'I P21: pool free_KiB 16680 initial_pages 118 restored 67\n'
+                'I P12: pool ms 3702 restored 67 reserve_admissions 67 stop 2 rc 10801\n'
+                'I P21: pool free_KiB 18620 initial_pages 6 restored 6\n'
+                'I P12: pool ms 100 restored 6 reserve_admissions 0 stop 0 rc 0\n')
+            stats = summary(root)
+            self.assertEqual(stats['failed_restore']['initial'],'118')
+            self.assertEqual(stats['pool_ms_restored_admitted_stop_rc'][0],'100')
+
     def test_candidates(self):
         arp = """? (192.168.1.4) at 1:2:3:4:5:6 on en0
 ? (192.168.1.6) at (incomplete) on en0

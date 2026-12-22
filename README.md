@@ -1,6 +1,6 @@
 ![NX Pilot • On-device testing](docs/cover.png)
 
-# NX Pilot 0.2
+# NX Pilot 0.3
 
 **Run repeatable tests on a real Nintendo Switch from your Mac.** NX Pilot gives developers and AI agents a command-line interface to launch an installed build, replay controller input, check what appears on screen and collect diagnostic logs after a crash.
 
@@ -8,9 +8,17 @@
 
 **Experimental.** A paired Mac can send controller input in HOME and applications. Use a trusted local network and a console you control. Keep build artifacts private.
 
-## New in 0.2
+## New in 0.3
 
-Enable **Гасить экран** in the optional NX Pilot overlay on the Switch. The screen stays lit during setup. The Orbitals runner reads the setting from the SD card via DBI and requests panel blanking when the test starts. It restores the screen on exit. A console-side timer handles lost connections while the module is running.
+- **Find a paired Switch after its address changes.** The Mac tries the saved address, authenticated UDP discovery and then cached LAN neighbors. The client verifies the console over TCP before saving its address.
+- **Compare loading failures.** Reports retain details of a failed graphics pool even when a later restore succeeds. New counters show SD waits and adjacent slot allocations when the runtime logs them.
+- **Control the display from the Switch.** The overlay uses English labels. The runner handles HOME waking the panel while a test still owns display control.
+
+Discovery is experimental. It requires a 0.3 module and local network connectivity. USB log collection remains available independently. See the [upgrade guide](docs/setup.md#проверка-и-обновление).
+
+## Display preference
+
+Enable **Screen off during tests** in the optional NX Pilot overlay on the Switch. The screen stays lit during setup. The Orbitals runner reads the setting from the SD card via DBI and requests panel blanking when the test starts. It restores the screen on exit. A console-side timer handles lost connections while the module is running.
 
 [Setup and limitations](docs/testing.md#экран-во-время-автотеста) · [Changelog](CHANGELOG.md)
 
@@ -41,7 +49,7 @@ The runner stops on an unexpected screen, a missing reference or a timeout. The 
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-git clone --branch 0.2 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.3 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ```
