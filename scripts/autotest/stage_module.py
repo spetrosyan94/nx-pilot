@@ -17,7 +17,7 @@ META = json.dumps(dict(name='NX Pilot', tid=TID, requires_reboot=False)).encode(
 
 
 def add(c, path, data=None):
-    if path not in (BASE, BASE+'/exefs.nsp', BASE+'/toolbox.json', OVERLAY) or c.exists(path):
+    if path not in (BASE, BASE+'/exefs.nsp', BASE+'/toolbox.json', OVERLAY, '/config/nx-pilot-audio.bin') or c.exists(path):
         raise ValueError('destination must be new and dedicated to NX Pilot')
     parent_path, name = path.rsplit('/',1)
     parent = c.lookup(parent_path)[0]

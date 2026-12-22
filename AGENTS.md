@@ -9,6 +9,10 @@
 - Run `./nx-pilot detach` after manual input. Do not force-close a running game or overwrite a save to finish a test.
 - Respect the console display preference. Read it at test start and leave the setting untouched. USB access does not confirm network control.
 
+## Audio analysis
+
+Read docs/audio.md. Respect the separate overlay preference. The Orbitals runner starts its own listener. Check a short 15–20 second sample of a cinematic before testing gameplay. Distinguish source silence, missing packets and suspected gaps. Use only a verified screen and title for any input. A packet never authorizes a button press. Keep endpoint files, telemetry and local reports private.
+
 ## Running a test
 
 - For Orbitals read docs/orbitals.md. Confirm the selected file transport, menu language and local references. For FTP, follow docs/testing.md#ftp on a trusted LAN. Handle initial DBI navigation with ftp-open, inspect the captured frame and verify the displayed port via status before saving a reference. Check that FTP stops afterward. Never substitute an arbitrary frame for a missing reference. The cycle resumes the existing save and may trigger autosave. Do not run on another user's profile.

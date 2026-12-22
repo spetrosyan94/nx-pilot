@@ -81,7 +81,7 @@ def summary(folder, filename="last.log"):
         "early_raw_rejected_zero_age_cold": last(r"P21: early_raw (\d+) rejected (\d+) zero_wait (\d+) age (\d+) cold (\d+)"),
         "audio_activity": audio_activity(log),
         "fourth_core_setting": last(r"^I settings:\s+fourth_core (off|on|service),"),
-        "fourth_core_report": last(r"^I fourth_core (?:on|service): (nothing moves|the graphics service thread(?: and the threads the game pins to its core 3)? runs? on the console's core 3)"),
+        "fourth_core_report": last(r"^I fourth_core (?:on|service): (nothing moves|the graphics service thread(?: and the threads the game pins to its core 3)? (?:runs? on the console's core 3|is pinned to core 3))"),
         "gpu_barrier_l2": last(r"^I .*?\(gpu_barrier_l2 (on|alternate)\)\r?$"),
         "gpu_l2_wait": last(r"^I .*?gpu_l2_wait: (SetReference before L2 cache flushes in lists(?: and at list ends)?)\r?$"),
         "last_cpu_reserve": last(
@@ -122,6 +122,12 @@ def summary(folder, filename="last.log"):
 
 def valid(name):
     return bool(name) and name not in ('.','..') and Path(name).name==name and '\\' not in name and not name.endswith('.part')
+
+
+def audio_preference(c):
+    flag='/config/nx-pilot-audio.flag'
+    marker=b'NX Pilot 1\n'
+    return c.size(flag)==len(marker) and c.read(flag)==marker
 
 
 def display_preference(c):
@@ -173,7 +179,7 @@ def archive(c, game=None):
                 stats['archive']=root.name
                 results[name+'/'+log]=stats
     screen_off = display_preference(c)
-    data=json.dumps(dict(files=manifest,results=results,screen_off=screen_off,transfer=transfer_preference(c)),indent=2)
+    data=json.dumps(dict(files=manifest,results=results,screen_off=screen_off,audio_analysis=audio_preference(c),transfer=transfer_preference(c)),indent=2)
     (root/'summary.json').write_text(data)
     print(root,len(manifest),'files')
     print(json.dumps(results,indent=2))
@@ -214,6 +220,7 @@ def transfer(args):
             print(*[n for n in c.list(GAMES) if valid(n) and c.is_dir(GAMES+'/'+n)],sep='\n')
         else:
             print('File transfer:',transfer_preference(c))
+            print('Audio analysis:',audio_preference(c))
             print('DBI SD connected, NX Pilot present:',c.exists('/atmosphere/contents/4300000053544553/exefs.nsp'))
 
 

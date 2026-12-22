@@ -1,6 +1,6 @@
 ![NX Pilot • On-device testing](docs/cover.png)
 
-# NX Pilot 0.4.2
+# NX Pilot 0.5
 
 **Run repeatable tests on a real Nintendo Switch from your Mac.** NX Pilot gives developers and AI agents a command-line interface to launch an installed build, replay controller input, check what appears on screen and collect diagnostic logs after a crash.
 
@@ -8,7 +8,15 @@
 
 **Experimental.** A paired Mac can send controller input in HOME and applications. Use a trusted local network and a console you control. Keep build artifacts private.
 
-## New in 0.4.2
+## New in 0.5
+
+**Check for sound while a game runs.** Enable **Audio analysis** in the Switch overlay for an instrumented Ounce2NX build. The Mac shows signal level, late buffers and gaps in telemetry alongside frame rate and available process memory. Only counters leave the console. No audio is recorded.
+
+[Set up live audio](docs/audio.md) · [Integrate a runtime](integrations/o2nx/README.md) · [Release notes](CHANGELOG.md#05)
+
+The overlay defaults to Off. Use a trusted private network. Audio telemetry is separate from the paired control connection and travels over unencrypted UDP. The 0.3 background module still works.
+
+## Diagnostics in 0.4.2
 
 Track black frames separately from still images and extend observation with `--watch-seconds`. [Compare runtime diagnostics](docs/orbitals.md) for audio activity in logs, fourth-core scheduling, GPU cache settings and CPU memory requests. The client distinguishes a requested fourth core from a runtime refusal.
 
@@ -36,6 +44,7 @@ Enable **Screen off during tests** in the optional NX Pilot overlay on the Switc
 | --- | --- |
 | [Console module](scripts/autotest/bridge.c) | Sends JPEG frames and system status over Wi-Fi. Emulates controller buttons and sticks. |
 | [Mac client](scripts/autotest/control.py) | Checks the expected screen and application before scripted input. Saves intermediate frames for review. |
+| [Audio receiver](scripts/pilot_audio.py) | Reports Active, Silent, Stalled or Unknown. Review suspected interruptions with `audio-report`. |
 | [Log collector](scripts/pilot_logs.py) | Reads SD logs via DBI MTP or FTP, records SHA-256 hashes and summarizes recognized Ounce2NX messages. |
 | [Test profiles](profiles) | Describe screen regions, expected transitions and timeouts. Reference images stay on your Mac. |
 
@@ -57,7 +66,7 @@ The runner stops on an unexpected screen, a missing reference or a timeout. The 
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-git clone --branch 0.4.2 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.5 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ```

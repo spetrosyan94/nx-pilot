@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5
+
+- Added an opt-in **Audio analysis** overlay switch for compatible Ounce2NX builds. The setting applies at game launch.
+- Added live signal levels, estimated buffer delays, frame rate, process memory and measurement costs. The console sends aggregate counters over the trusted LAN. No PCM is sent.
+- Added `audio-setup`, `audio` and `audio-report`. The Orbitals runner records telemetry automatically when enabled. Reports separate input silence, stalled writes and missing data.
+- Recognize an additional fourth-core scheduling message in runtime logs.
+
+**Upgrade** — Keep the paired 0.3 module. Install the Mac client 0.5 and optional overlay 0.5.0. Use a [compatible runtime](integrations/o2nx/README.md), [register the Mac](docs/audio.md) over DBI MTP and enable analysis. Turn it off before the next launch to stop transmission. Earlier games and clients remain usable without telemetry.
+
 ## 0.4.2
 
 - Measure consecutive black frames separately from unchanged images. Set the observation window with `--watch-seconds` (default 900, maximum 3600).

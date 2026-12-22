@@ -5,6 +5,7 @@
 #include <cerrno>
 
 namespace {
+constexpr char audio[] = "sdmc:/config/nx-pilot-audio.flag";
 constexpr char transfer[] = "sdmc:/config/nx-pilot-ftp.flag";
 constexpr char screen[] = "sdmc:/config/nx-pilot-screen-off.flag";
 constexpr char signature[] = "NX Pilot 1\n";
@@ -73,6 +74,18 @@ public:
             list->addItem(mode);
             list->addItem(hint);
         } else list->addItem(new tsl::elm::ListItem("Check transfer settings on SD"));
+        const int analysis = setting(audio);
+        if (analysis >= 0) {
+            auto meter = new tsl::elm::ToggleListItem("Audio analysis", analysis == 1, "On", "Off");
+            auto info = new tsl::elm::ListItem("O2NX metrics on next launch");
+            meter->setStateChangedListener([meter,info](bool enabled) {
+                bool ok = save(enabled, audio);
+                if (!ok) meter->setState(setting(audio) == 1);
+                info->setText(ok ? "O2NX metrics on next launch" : "SD card write failed");
+            });
+            list->addItem(meter);
+            list->addItem(info);
+        } else list->addItem(new tsl::elm::ListItem("Check audio settings on SD"));
         frame->setContent(list);
         return frame;
     }

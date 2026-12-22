@@ -252,9 +252,12 @@ def main():
             launch = launch[1:]
         screen_off = before.get('screen_off',False)
         print('Screen off requested:',screen_off,flush=True)
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+        from pilot_audio import recording
         with c.screen_session(call,screen_off) as control:
-            c.run(control,launch,folder/'launch',GAME)
-            monitor(control,folder/'watch',seconds=args.watch_seconds)
+            with recording(ip,folder,before.get('audio_analysis',False)):
+                c.run(control,launch,folder/'launch',GAME)
+                monitor(control,folder/'watch',seconds=args.watch_seconds)
             return collect(control,folder,back,before,port)
     finally:
         try:

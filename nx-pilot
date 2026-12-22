@@ -3,14 +3,17 @@ set -eu
 cd "$(dirname "$0")"
 umask 077
 case "${1:-}" in
-    --version) echo "NX Pilot 0.4.2"; exit 0 ;;
+    --version) echo "NX Pilot 0.5"; exit 0 ;;
     --help|-h|"")
         cat <<'HELP'
-NX Pilot 0.4.2
+NX Pilot 0.5
   ./nx-pilot setup                 Prepare the Mac and build a paired module
   ./nx-pilot status                Check USB and DBI MTP
   ./nx-pilot install-module        Install via DBI and verify by reading back
   ./nx-pilot install-display       Build and install the optional Switch toggle
+  ./nx-pilot audio-setup           Register the Mac over DBI MTP
+  ./nx-pilot audio --seconds 60    Receive O2NX metrics from the paired console
+  ./nx-pilot audio-report FILE     Summarize a local audio JSONL log
   ./nx-pilot display               Check panel state on a 0.2 or newer module
   ./nx-pilot find | info | screen  Locate the paired Switch or inspect it
   ./nx-pilot watch --seconds 30    Capture a sequence without input
@@ -48,6 +51,9 @@ case "${1:-}" in
     ftp-open|ftp-close)
         [ "$#" = 1 ] || exit 2
         exec .venv/bin/python scripts/autotest/orbitals.py --"${1#ftp-}"-ftp ;;
+    audio-report) shift; exec .venv/bin/python scripts/audio_report.py "$@" ;;
+    audio-setup) [ "$#" = 1 ] || exit 2; exec .venv/bin/python scripts/pilot_audio.py --setup ;;
+    audio) shift; exec .venv/bin/python scripts/pilot_audio.py "$@" ;;
     orbitals) shift; exec .venv/bin/python scripts/autotest/orbitals.py "$@" ;;
     install-display) bash scripts/display/build.sh; exec .venv/bin/python -I scripts/autotest/stage_module.py --display ;;
     install-module) exec .venv/bin/python -I scripts/autotest/stage_module.py ;;
