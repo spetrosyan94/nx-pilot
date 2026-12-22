@@ -1,4 +1,4 @@
-# NX Pilot Desktop 0.6.4
+# NX Pilot Desktop 0.6.5
 
 [English](#english) · [Русский](#русский)
 
@@ -8,7 +8,7 @@
 
 1. **Computer.** Download the package for your OS from [Releases](https://github.com/spetrosyan94/nx-pilot/releases/latest). Extract the ZIP on Mac or Windows. Open `NX Pilot.app` on Mac or `nx-pilot.exe` on Windows. On Linux, allow `NX-Pilot.AppImage` to run as a program and open it.
 2. **Switch.** Already paired? Click **Advanced settings → Import pair.bin**, select your old `build/autotest/pair.bin` and skip to step 3. Otherwise connect via USB, open **DBI → Run MTP responder** on the Switch and click **Install / Update NX Pilot** on the computer. The module and overlay install together. Wait for **Verified**, then exit DBI.
-3. **Connect.** Enable **Sysmodules → Dynamic → NX Pilot** on the Switch. Join the same Wi-Fi network on both devices. Click **Connect to Switch**. A screenshot confirms the connection.
+3. **Connect.** Enable **Sysmodules → Dynamic → NX Pilot** on the Switch. Join the same Wi-Fi network on both devices. Click **Show Switch screen**. Use **Hide Switch screen** to stop the two-second refresh.
 
 **USB unavailable?** Power off the Switch, insert its microSD into the computer and click **Advanced settings → Install on microSD**. Select the card root. After verification, safely eject the card, put it back and continue at step 3.
 
@@ -20,7 +20,7 @@
 
 1. **На компьютере.** Скачай файл для своей системы из [Releases](https://github.com/spetrosyan94/nx-pilot/releases/latest). На Mac и Windows распакуй ZIP. На Mac открой `NX Pilot.app`, на Windows — `nx-pilot.exe`. На Linux разреши запуск `NX-Pilot.AppImage` в свойствах файла и открой его.
 2. **На Switch.** Уже пользовался NX Pilot? Нажми **Advanced settings → Import pair.bin**, выбери старый файл `build/autotest/pair.bin` и переходи к шагу 3. При первой установке подключи Switch по USB, открой **DBI → Run MTP responder** и нажми **Install / Update NX Pilot** на компьютере. Модуль и оверлей установятся вместе. Дождись **Verified** и выйди из DBI.
-3. **Подключение.** Включи **Sysmodules → Dynamic → NX Pilot** на Switch. Подключи оба устройства к одной сети Wi-Fi. Нажми **Connect to Switch**. Если появился снимок экрана, всё работает.
+3. **Подключение.** Включи **Sysmodules → Dynamic → NX Pilot** на Switch. Подключи оба устройства к одной сети Wi-Fi. Нажми **Show Switch screen**. Картинка обновляется раз в две секунды. Чтобы остановить показ, нажми **Hide Switch screen**.
 
 **USB недоступен?** Выключи Switch, вставь microSD в компьютер и нажми **Advanced settings → Install on microSD**. Выбери корень карты. После проверки безопасно извлеки карту, верни её в Switch и переходи к шагу 3.
 

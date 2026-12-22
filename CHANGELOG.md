@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.5
+
+- Use **Show Switch screen** to start a preview that refreshes every two seconds. **Hide Switch screen** stops requests and restores the cover. Preview is off at launch and stores no screenshots.
+- No Switch update is necessary for preview on a compatible paired module. All new installs bundle version 0.6.5.
+
 ## 0.6.4
 
 - Fixed Windows console output during USB maintenance checks. This includes the 0.6.3 changes, which failed Windows CI before publication.

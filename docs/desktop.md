@@ -1,4 +1,4 @@
-# NX Pilot Desktop 0.6.4
+# NX Pilot Desktop 0.6.5
 
 [Install in 3 steps](install.md#english) · [Установка в 3 шага](install.md#русский)
 
@@ -10,7 +10,7 @@ The packaged client includes Python, Qt, the USB libraries, an unpaired module t
 2. **Already paired?** Choose **Advanced settings → Import pair.bin** and select the original build/autotest/pair.bin. Skip installation. The desktop client refuses to replace an existing key. Keep your old project and backups.
 3. **New Switch setup** requires Atmosphère and ovlSysmodules in Tesla or Ultrahand. Close competing MTP tools, connect a single Switch, start DBI → Run MTP responder and choose **Install / Update NX Pilot**. Exit DBI after verification. If the OS owns the MTP interface or USB access is denied, use the card option below.
 4. Alternatively, power down the Switch, mount the microSD on the computer and choose **Advanced settings → Install on microSD**. Select the card root. Wait for verification, safely eject, reinsert and start Atmosphère. The card installer is for fresh installations only. Use DBI for updates.
-5. Enable NX Pilot under **Sysmodules → Dynamic**. Connect both devices to the same trusted LAN. Click **Connect to Switch**. On later launches the app automatically requests a screenshot when a pairing key exists. Discovery uses UDP 6215 and control uses TCP 6215. Check the console screen before sending inputs.
+5. Enable NX Pilot under **Sysmodules → Dynamic**. Connect both devices to the same trusted LAN. Click **Show Switch screen**. Preview starts off. It refreshes every two seconds without saving frames. Hide Switch screen stops requests. Discovery uses UDP 6215 and control uses TCP 6215. Check the console screen before sending inputs.
 
 The installer generates a local pair, personalizes an unpaired module in memory and verifies the files after writing. Never share the installed exefs.nsp or ~/.nx-pilot. Keep ~/.nx-pilot/build/autotest/pair.bin backed up privately. A template alone cannot accept commands. No module installation over FTP.
 
@@ -31,4 +31,4 @@ Run python desktop/package.py on each target OS and python desktop/smoke.py with
 
 ## Publishing
 
-Push a version tag such as `0.6.4` or `v0.6.4` matching the Desktop version and a single `## 0.6.4` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+Push a version tag such as `0.6.5` or `v0.6.5` matching the Desktop version and a single `## 0.6.5` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.

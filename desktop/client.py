@@ -42,7 +42,7 @@ def import_key(path):
     KEY.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with KEY.open('xb') as f:
         f.write(data)
-    print('Pair imported. Click Connect to Switch.')
+    print('Pair imported. Choose Show Switch screen.')
 
 
 def command():
@@ -54,6 +54,14 @@ def command():
         print('Files: status games pull compare ftp-open ftp-close audio audio-setup audio-report')
     elif action == '--version':
         print('NX Pilot', VERSION)
+    elif action == 'preview-frame':
+        import socket
+        key = KEY.read_bytes()
+        ip = control.discover(key)
+        with socket.create_connection((str(ip),6215),timeout=5) as sock:
+            _, jpg = control.exchange(sock,key,1)
+        control.decode(jpg)
+        sys.stdout.buffer.write(jpg)
     elif action == 'install-module':
         install()
     elif action == 'remove-switch':

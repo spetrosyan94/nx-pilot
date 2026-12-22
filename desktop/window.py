@@ -50,13 +50,23 @@ class Pilot(QWidget):
         grid.setVerticalSpacing(14)
         for i, (text, cmd, style) in enumerate([
                 ('Install / Update NX Pilot', 'install-module', 'usb'),
-                ('Connect to Switch', 'screen', 'wifi')]):
+                ('Show Switch screen', 'preview', 'wifi')]):
             button = QPushButton(text)
             button.setObjectName(style)
-            button.clicked.connect(lambda checked=False, action=cmd: self.start(action))
+            if cmd == 'preview':
+                button.setCheckable(True)
+                button.toggled.connect(self.toggle_preview)
+            else:
+                button.clicked.connect(lambda checked=False, action=cmd: self.start(action))
             grid.addWidget(button,1,i)
             grid.setColumnStretch(i,1)
-        self.connect_button = button
+        self.preview_button = button
+        self.timer = QTimer(self)
+        self.timer.setInterval(2000)
+        self.timer.timeout.connect(self.request_frame)
+        self.reader = QProcess(self)
+        self.reader.finished.connect(self.show_frame)
+        self.reader.errorOccurred.connect(self.reader_error)
         self.status = QLabel('Ready to connect  ·  Enable NX Pilot in Sysmodules and join the same Wi-Fi.'
                              if key.exists() else 'Connect your Switch via USB and open DBI → Run MTP responder.')
         self.status.setObjectName('hint')
@@ -76,11 +86,11 @@ class Pilot(QWidget):
         tools = QGridLayout(panel)
         tools.setContentsMargins(0,0,0,0)
         for i,(text,cmd) in enumerate([('Install on microSD','install-sd'),
-                ('Import pair.bin','import-pair'),('Console info','info'),('Capture screen','screen'),
+                ('Import pair.bin','import-pair'),('Console info','info'),
                 ('Remove NX Pilot from Switch…','remove-switch')]):
             button = QPushButton(text)
             button.clicked.connect(lambda checked=False, action=cmd: self.start(action))
-            tools.addWidget(button,i//2,i%2,1,2 if cmd == "remove-switch" else 1)
+            tools.addWidget(button,i//2,i%2)
             if cmd == 'import-pair':
                 self.import_button = button
                 button.setEnabled(not key.exists())
@@ -93,7 +103,53 @@ class Pilot(QWidget):
         self.proc.finished.connect(self.done)
         self.proc.errorOccurred.connect(self.failed)
 
+    def toggle_preview(self, enabled):
+        if enabled and not self.key.is_file():
+            self.preview_button.setChecked(False)
+            self.status.setText('Install NX Pilot or import your existing pair.bin first.')
+            return
+        self.preview_button.setText('Hide Switch screen' if enabled else 'Show Switch screen')
+        if enabled:
+            self.status.setText('Connecting to Switch…')
+            self.timer.start()
+            self.request_frame()
+        else:
+            self.timer.stop()
+            if self.reader.state() != QProcess.NotRunning:
+                self.reader.kill()
+                self.reader.waitForFinished(1000)
+            self.screen.setFixedHeight(288)
+            self.screen.setPixmap(self.cover)
+            self.status.setText('Screen preview off')
+
+    def request_frame(self):
+        if self.timer.isActive() and self.reader.state() == QProcess.NotRunning:
+            args = ['preview-frame']
+            if not getattr(sys,'frozen',False):
+                args.insert(0,str(Path(__file__).with_name('client.py')))
+            self.reader.start(sys.executable,args)
+
+    def reader_error(self, error):
+        if error == QProcess.FailedToStart:
+            self.preview_button.setChecked(False)
+            self.status.setText(self.reader.errorString())
+
+    def show_frame(self, code, state):
+        data = self.reader.readAllStandardOutput()
+        self.reader.readAllStandardError()
+        if not self.timer.isActive():
+            return
+        frame = QPixmap()
+        if code or state != QProcess.NormalExit or not frame.loadFromData(data):
+            self.preview_button.setChecked(False)
+            self.status.setText('Preview unavailable. Check Wi-Fi and Sysmodules → Dynamic → NX Pilot.')
+            return
+        self.screen.setFixedHeight(405)
+        self.screen.setPixmap(frame)
+        self.status.setText('Connected  ·  Screen updates every 2 seconds')
+
     def start(self, cmd):
+        self.preview_button.setChecked(False)
         if self.proc.state() != QProcess.NotRunning:
             return
         args = [cmd]
@@ -126,7 +182,7 @@ class Pilot(QWidget):
             args.insert(0,str(Path(__file__).with_name('client.py')))
         self.cmd = cmd
         self.buttons.setEnabled(False)
-        self.status.setText('Looking for your Switch…' if cmd == 'screen' else 'Working…')
+        self.status.setText('Working…')
         self.proc.start(sys.executable,args)
 
     def failed(self, error):
@@ -140,23 +196,7 @@ class Pilot(QWidget):
         text = bytes(self.proc.readAllStandardOutput()).decode('utf8','replace').strip()
         if state != QProcess.NormalExit:
             code = 1
-        if self.cmd == 'screen':
-            frame = QPixmap(text.splitlines()[-1]) if text and not code else QPixmap()
-            if frame.isNull():
-                self.screen.setFixedHeight(288)
-                self.screen.setPixmap(self.cover)
-                self.connect_button.setText('Connect to Switch')
-                text = 'Check Wi-Fi and Sysmodules → Dynamic → NX Pilot.\n' + text[-180:]
-            else:
-                self.screen.setFixedHeight(405)
-                self.screen.setPixmap(frame)
-                self.connect_button.setText('Refresh screen')
-                text = 'Connected  ·  Switch screen captured'
-        elif not code and self.cmd == 'remove-switch':
-            self.screen.setFixedHeight(288)
-            self.screen.setPixmap(self.cover)
-            self.connect_button.setText('Connect to Switch')
-        elif not code and self.cmd.startswith('install'):
+        if not code and self.cmd.startswith('install'):
             text = text.splitlines()[-1]
         self.status.setText(text or ('Command failed' if code else 'Done'))
 
@@ -165,6 +205,7 @@ class Pilot(QWidget):
             event.ignore()
             self.status.setText('Wait for the current operation to finish.')
         else:
+            self.preview_button.setChecked(False)
             event.accept()
 
 
@@ -172,6 +213,4 @@ def launch(*args):
     app = QApplication(sys.argv)
     window = Pilot(*args)
     window.show()
-    if window.key.is_file():
-        QTimer.singleShot(0, lambda: window.start('screen'))
     sys.exit(app.exec())
