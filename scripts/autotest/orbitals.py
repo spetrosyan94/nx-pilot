@@ -90,13 +90,20 @@ def monitor(call,folder,seconds=600):
     folder.mkdir()
     start = time.monotonic()
     previous = None
+    black_since = None
     until = start+seconds
     while True:
         title,data = call(1)
-        c.decode(data)
+        frame = c.decode(data)
         (folder/f'{time.time_ns()}-{title:016x}.jpg').write_bytes(data)
         record = dict(elapsed=round(time.monotonic()-start,2),title=f'{title:016x}')
         if title == GAME:
+            if frame.getbbox() is None:
+                if black_since is None:
+                    black_since = record['elapsed']
+                record['black_seconds'] = round(record['elapsed'] - black_since, 2)
+            else:
+                black_since = None
             if data != previous:
                 unchanged_since = record['elapsed']
             record['unchanged_seconds'] = round(record['elapsed'] - unchanged_since, 2)
@@ -160,6 +167,7 @@ def report(folder,root,before,after):
               'pool_free_KiB_initial_restored','early_raw_rejected_zero_age_cold','state_cooldown_shortened',
               'logical_peak_MiB','scene_translations','fragment_counts',
               'maps_waited_then_succeeded','failed_cpu_maps','failed_gpu_maps','spills_returns_errors',
+              'audio_activity','fourth_core_setting','fourth_core_report','gpu_barrier_l2','gpu_l2_wait','last_cpu_reserve',
               'sleep_guard_readback','sleep_restore_readback','sampler_filters',
               'assembled_evictions','scene_last_samples','display_samples',
               'sd_slots','staging_floor_reuse','gpu_pending_yields','display_source_output',
@@ -174,6 +182,9 @@ def report(folder,root,before,after):
         if records:
             rows = [json.loads(line) for line in records]
             outcome.update(samples=len(rows),elapsed_seconds=rows[-1]['elapsed'],
+                           longest_black_seconds=max(
+                               (row['black_seconds'] for row in rows if 'black_seconds' in row),
+                               default=None),
                            longest_unchanged_seconds=max(
                                (row['unchanged_seconds'] for row in rows if 'unchanged_seconds' in row),
                                default=None))
@@ -190,7 +201,10 @@ def main():
     mode.add_argument('--ftp-port',type=int)
     mode.add_argument('--open-ftp',action='store_true')
     mode.add_argument('--close-ftp',action='store_true')
+    parser.add_argument('--watch-seconds',type=int,default=900)
     args = parser.parse_args()
+    if not 1 <= args.watch_seconds <= 3600:
+        parser.error('watch time must be between 1 and 3600 seconds')
     port = args.ftp_port
     if port is not None and not 1 <= port <= 65535:
         parser.error('invalid FTP port')
@@ -240,7 +254,7 @@ def main():
         print('Screen off requested:',screen_off,flush=True)
         with c.screen_session(call,screen_off) as control:
             c.run(control,launch,folder/'launch',GAME)
-            monitor(control,folder/'watch',seconds=900)
+            monitor(control,folder/'watch',seconds=args.watch_seconds)
             return collect(control,folder,back,before,port)
     finally:
         try:

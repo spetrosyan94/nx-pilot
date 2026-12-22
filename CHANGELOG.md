@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.2
+
+- Measure consecutive black frames separately from unchanged images. Set the observation window with `--watch-seconds` (default 900, maximum 3600).
+- Summarize audio queue gaps and source PCM variation from existing P5/P6 logs on the Mac. This does not capture or stream audio.
+- Added runtime evidence for fourth-core scheduling and GPU L2 settings to log summaries and run comparisons.
+- Pair CPU reserve decisions with the following mapping result only when request sizes agree. Missing diagnostics stay unknown.
+- Updated the [Orbitals guide](docs/orbitals.md) with interpretation and examples.
+
+**Mac client only.** No new reference images or console updates are required when upgrading from 0.4.1. From 0.4, follow the calibration steps below.
+
 ## 0.4.1
 
 - Corrected the DBI 921 FTP and HTTP menu order. The FTP route checks both installation entries and selects **Browse SD** only after matching its frame.

@@ -3,10 +3,10 @@ set -eu
 cd "$(dirname "$0")"
 umask 077
 case "${1:-}" in
-    --version) echo "NX Pilot 0.4.1"; exit 0 ;;
+    --version) echo "NX Pilot 0.4.2"; exit 0 ;;
     --help|-h|"")
         cat <<'HELP'
-NX Pilot 0.4.1
+NX Pilot 0.4.2
   ./nx-pilot setup                 Prepare the Mac and build a paired module
   ./nx-pilot status                Check USB and DBI MTP
   ./nx-pilot install-module        Install via DBI and verify by reading back
@@ -15,7 +15,7 @@ NX Pilot 0.4.1
   ./nx-pilot find | info | screen  Locate the paired Switch or inspect it
   ./nx-pilot watch --seconds 30    Capture a sequence without input
   ./nx-pilot run --plan FILE       Replay a calibrated local plan
-  ./nx-pilot orbitals [--ftp-port PORT]  Run the calibrated Orbitals test cycle
+  ./nx-pilot orbitals [--ftp-port PORT] [--watch-seconds N]  Run the calibrated Orbitals test cycle
   ./nx-pilot ftp-open              Open DBI FTP for agent calibration on a trusted LAN
   ./nx-pilot ftp-close             Stop FTP on a verified DBI screen
   ./nx-pilot pull [--game NAME] [--ftp-port PORT]  Archive logs from DBI

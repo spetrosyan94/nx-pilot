@@ -16,6 +16,30 @@ sys.path.insert(0, str(ROOT / "scripts"))
 LOGS = ROOT / "build/logs"
 GAMES = '/switch/ounce2nx/games'
 SYSTEM = ('/atmosphere/crash_reports','/atmosphere/fatal_reports','/atmosphere/fatal_errors','/atmosphere/logs')
+
+
+def audio_activity(log):
+    # Queue depth alone cannot distinguish silence. P6 records source PCM differences.
+    queue = re.findall(
+        r"^I P5: audio writes (\d+) queued \d+ peak \d+ drained (\d+) rejects (\d+) max_gap_ms (\d+)\r?$",
+        log, re.M)
+    pcm = re.findall(
+        r"^I P6: PCM jumps \d+ max \d+ saturated \d+ restarts \d+ lag1 (\d+) lag2 (\d+)\r?$",
+        log, re.M)
+    if not queue and not pcm:
+        return None
+    result = {}
+    if queue:
+        writes, drained, rejects, gaps = zip(*(map(int, row) for row in queue))
+        result.update(queue_reports=len(queue), writes=sum(writes), drained=sum(drained),
+                      rejects=sum(rejects), max_gap_ms=max(gaps))
+    if pcm:
+        varying = [int(a) > 0 or int(b) > 0 for a,b in pcm]
+        result.update(pcm_reports=len(pcm), varying_reports=sum(varying),
+                      last_pcm_varied=varying[-1])
+    return result
+
+
 def summary(folder, filename="last.log"):
     log = (folder / filename).read_text(errors="replace")
     def last(pattern):
@@ -55,6 +79,14 @@ def summary(folder, filename="last.log"):
         "placement_full_growth_fast_sparse_queueKiB": last(r"P17: full (\d+) grow_fail (\d+) fast_place (\d+) sparse_pick (\d+) queued_KiB (\d+)"),
         "pool_free_KiB_initial_restored": last(r"P21: pool free_KiB (\d+) initial_pages (\d+) restored (\d+)"),
         "early_raw_rejected_zero_age_cold": last(r"P21: early_raw (\d+) rejected (\d+) zero_wait (\d+) age (\d+) cold (\d+)"),
+        "audio_activity": audio_activity(log),
+        "fourth_core_setting": last(r"^I settings:\s+fourth_core (off|on|service),"),
+        "fourth_core_report": last(r"^I fourth_core (?:on|service): (nothing moves|the graphics service thread(?: and the threads the game pins to its core 3)? runs? on the console's core 3)"),
+        "gpu_barrier_l2": last(r"^I .*?\(gpu_barrier_l2 (on|alternate)\)\r?$"),
+        "gpu_l2_wait": last(r"^I .*?gpu_l2_wait: (SetReference before L2 cache flushes in lists(?: and at list ends)?)\r?$"),
+        "last_cpu_reserve": last(
+            r"^I P30: CPU map KiB (\d+) denied (\d+) last_denied ([01]) borrowed ([01])\r?\n"
+            r"I P10: map \1 KiB rc ([0-9a-fA-F]+) tries "),
         "sleep_guard_readback": last(r"^I P27: sleep target 1 before (\d+) after (\d+) rc ([0-9a-fA-F]+)\r?$"),
         "sleep_restore_readback": last(r"^I P27: sleep target 0 before (\d+) after (\d+) rc ([0-9a-fA-F]+)\r?$"),
         "sampler_filters": dict(collections.Counter(re.findall(

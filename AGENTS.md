@@ -18,4 +18,6 @@
 
 ## Before publishing
 
+For each release check the CLI version, README, setup instructions, changelog, testing guide, device notes and affected scenario guides. Distinguish client, overlay and module versions. Document migration and rollback. Check the GitHub About text against shipped features. When publishing is authorized, push the reviewed commit and annotated tag together and verify the remote tag resolves to that commit.
+
 Run `.venv/bin/python -m unittest discover -s tests`, validate profiles and inspect `git diff --cached --stat`. Keep third-party notices. Publish only reviewed source, original art and documentation. Never build a release containing pairing data.

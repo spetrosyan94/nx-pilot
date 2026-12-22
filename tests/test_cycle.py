@@ -71,6 +71,16 @@ class CycleTest(unittest.TestCase):
         rows = [json.loads(line) for line in (dest/'samples.jsonl').read_text().splitlines()]
         self.assertEqual([row.get('unchanged_seconds') for row in rows],[0,3,0,None])
 
+        self.assertEqual([row.get('black_seconds') for row in rows],[0,3,None,None])
+
+    def test_black_resets_after_visible_frame(self):
+        frames = iter([(o.GAME,self.ok),(o.GAME,self.bad),(o.GAME,self.ok),(0,self.ok)])
+        dest = self.path/'watch'
+        with patch.object(o.time,'sleep'), patch.object(o.time,'monotonic',side_effect=[0,1,1,4,4,6,6,7]):
+            o.monitor(lambda op: next(frames),dest)
+        rows = [json.loads(line) for line in (dest/'samples.jsonl').read_text().splitlines()]
+        self.assertEqual([row.get('black_seconds') for row in rows],[0,None,0,None])
+
     def test_exit_and_timeout(self):
         o.monitor(lambda op:(0,self.ok),self.path/'end',0)
         with self.assertRaises(TimeoutError):

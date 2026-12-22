@@ -6,6 +6,41 @@ from pilot_logs import summary
 
 
 class AutoTest(unittest.TestCase):
+    def test_audio_activity(self):
+        from pilot_logs import audio_activity
+        self.assertIsNone(audio_activity('unrelated'))
+        queue = 'I P5: audio writes 3 queued 4 peak 5 drained 1 rejects 0 max_gap_ms 7\n'
+        pcm = 'I P6: PCM jumps 0 max 2 saturated 0 restarts 0 lag1 0 lag2 0\r\n'
+        self.assertNotIn('last_pcm_varied',audio_activity(queue))
+        self.assertNotIn('writes',audio_activity(pcm))
+        stats = audio_activity(queue+pcm.replace('lag1 0','lag1 8')+queue+pcm)
+        self.assertEqual(stats,dict(queue_reports=2,writes=6,drained=2,rejects=0,max_gap_ms=7,
+                                    pcm_reports=2,varying_reports=1,last_pcm_varied=False))
+
+    def test_runtime_evidence(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            log = root/'last.log'
+            log.write_text("I settings:   fourth_core service, diagnostics off\n"
+                           "I fourth_core service: nothing moves: test\n"
+                           "I example: barriers (gpu_barrier_l2 on)\n"
+                           "I example: gpu_l2_wait: SetReference before L2 cache flushes in lists and at list ends\n"
+                           "I P30: CPU map KiB 4 denied 200 last_denied 0 borrowed 1\r\n"
+                           "I P10: map 4 KiB rc 0 tries 201/2400\n")
+            result = summary(root)
+            self.assertEqual(result['fourth_core_setting'],'service')
+            self.assertEqual(result['fourth_core_report'],'nothing moves')
+            self.assertEqual(result['gpu_barrier_l2'],'on')
+            self.assertTrue(result['gpu_l2_wait'].endswith('at list ends'))
+            self.assertEqual(result['last_cpu_reserve'],('4','200','0','1','0'))
+            log.write_text("I fourth_core service: the graphics service thread runs on the console's core 3, beside the system's services\n"
+                           "I P30: CPU map KiB 4 denied 200 last_denied 1 borrowed 0\n"
+                           "I P10: map 8 KiB rc 10801 tries 201/2400\n")
+            result = summary(root)
+            self.assertIn('runs on',result['fourth_core_report'])
+            self.assertIsNone(result['last_cpu_reserve'])
+            self.assertIsNone(result['gpu_barrier_l2'])
+
     def test_sleep_guard(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
