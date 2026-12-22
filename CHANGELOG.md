@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Added a desktop preview with local pairing, USB and microSD installation, discovery, device information and screenshots.
+- Added platform builds and packaged CLI checks. Existing module 0.3 and overlay 0.5.1 remain compatible. No console update required. See [migration and rollback](docs/desktop.md).
+
 ## 0.5.1
 
 - Reduced the overlay to three rows. **Screen off in tests**, **Transfer** and **Audio analysis** keep the existing SD preferences. Write failures appear on the affected row.

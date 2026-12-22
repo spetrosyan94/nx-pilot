@@ -19,6 +19,11 @@ void __libnx_initheap(void) {
 }
 
 void __appInit(void) {
+    // A distribution template must never open a socket before personalization.
+    const volatile unsigned char *slot = pair;
+    unsigned i = 0;
+    while (i < sizeof(pair) && slot[i] == i) ++i;
+    if (i == sizeof(pair)) svcExitProcess();
     svcSleepThread(1500000000ULL);
     if (R_FAILED(smInitialize())) svcExitProcess();
     if (R_FAILED(setsysInitialize())) svcExitProcess();

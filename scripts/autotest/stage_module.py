@@ -44,8 +44,9 @@ def stage_display(c):
     print('Verified NX Pilot overlay',len(data))
 
 
-def stage(c):
-    data=BIN.read_bytes()
+def stage(c, data=None):
+    if data is None:
+        data=BIN.read_bytes()
     if not data.startswith(b'PFS0') or not c.is_dir('/atmosphere/contents') or not c.exists('/switch/.overlays/ovlSysmodules.ovl'):
         raise RuntimeError('missing module, Atmosphere or overlay')
     if not c.exists(BASE):

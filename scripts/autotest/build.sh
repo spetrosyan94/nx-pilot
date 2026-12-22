@@ -34,5 +34,5 @@ for obj in cfg['kernel_capabilities']:
         obj['value']={k:False for k in obj['value']}
 P('bridge/nx-pilot.json').write_text(json.dumps(cfg,indent=2))
 PY
-docker run --rm -v "$PWD/bridge:/work" -w /work devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282 bash -ec 'make -B'
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/bridge:/work" -w /work devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282 bash -ec 'make -B'
 chmod 600 bridge/nx-pilot.nsp bridge/source/pair.h

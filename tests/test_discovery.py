@@ -37,7 +37,7 @@ class Discovery(unittest.TestCase):
             (valid, (peer[0],123)),
             (valid, peer),
         ]
-        with patch.object(c.subprocess,'check_output',return_value=CONFIG), patch.object(c.os,'urandom',return_value=nonce), patch.object(c.socket,'socket') as sock:
+        with patch.object(c.sys,'platform','darwin'), patch.object(c.subprocess,'check_output',return_value=CONFIG), patch.object(c.os,'urandom',return_value=nonce), patch.object(c.socket,'socket') as sock:
             sock.return_value.__enter__.return_value = udp
             self.assertEqual(list(c.paired_lan(key)),[c.ipaddress.IPv4Address(peer[0])])
         self.assertEqual(udp.recvfrom.call_count,6)

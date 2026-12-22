@@ -3,10 +3,10 @@ set -eu
 cd "$(dirname "$0")"
 umask 077
 case "${1:-}" in
-    --version) echo "NX Pilot 0.5.1"; exit 0 ;;
+    --version) echo "NX Pilot 0.6.0"; exit 0 ;;
     --help|-h|"")
         cat <<'HELP'
-NX Pilot 0.5.1
+NX Pilot 0.6.0
   ./nx-pilot setup                 Prepare the Mac and build a paired module
   ./nx-pilot status [--ftp-port PORT]  Check DBI over USB or Wi-Fi
   ./nx-pilot install-module        Install via DBI and verify by reading back
@@ -58,5 +58,5 @@ case "${1:-}" in
     install-display) shift; bash scripts/display/build.sh; exec .venv/bin/python scripts/pilot_files.py "$@" ;;
     install-module) exec .venv/bin/python -I scripts/autotest/stage_module.py ;;
     status|pull|compare|games) exec .venv/bin/python -I scripts/pilot_logs.py "$@" ;;
-    *) NX_PILOT_ARP="$(arp -an)" exec .venv/bin/python scripts/autotest/control.py "$@" ;;
+    *) exec .venv/bin/python scripts/autotest/control.py "$@" ;;
 esac

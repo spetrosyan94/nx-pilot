@@ -47,7 +47,7 @@ def summarize(rows):
                 for n,t in sorted(worst,reverse=True)[:5]],metrics=stats)
 
 
-if __name__=='__main__':
+def main():
     p=argparse.ArgumentParser()
     p.add_argument('log',type=Path)
     p.add_argument('--start',type=float,default=0)
@@ -59,3 +59,7 @@ if __name__=='__main__':
         rows=(json.loads(line) for line in f if line.strip())
         result=summarize(r for r in rows if args.start<=r['time']<args.end)
     print(json.dumps(result,indent=2))
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,63 @@
+name: Desktop packages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, desktop-preview]
+    paths: ['desktop/**', 'scripts/**', '.github/workflows/desktop.yml']
+permissions:
+  contents: read
+jobs:
+  module:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install lz4
+      - run: bash desktop/template.sh && bash scripts/display/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unpaired-resources
+          path: |
+            build/desktop/module.template
+            build/display/nx-pilot/nx-pilot.ovl
+  desktop:
+    needs: module
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unpaired-resources
+          path: build
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libxkbcommon-x11-0 libxcb-cursor0 libgl1
+      - run: python -m pip install -r desktop/requirements.txt
+      - run: python -m unittest discover -s tests -p test_desktop.py
+      - run: python desktop/package.py
+      - if: runner.os == 'macOS'
+        run: |
+          python desktop/smoke.py "dist/NX Pilot.app/Contents/MacOS/NX Pilot"
+          ditto -c -k --keepParent --norsrc "dist/NX Pilot.app" dist/NX-Pilot-Mac.zip
+      - if: runner.os == 'Windows'
+        run: |
+          python desktop/smoke.py dist/nx-pilot/nx-pilot.exe
+          if ($LASTEXITCODE) { exit 1 }
+          Compress-Archive dist/nx-pilot dist/NX-Pilot-Windows.zip
+      - if: runner.os == 'Linux'
+        run: python desktop/smoke.py dist/nx-pilot/nx-pilot && bash desktop/linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NX-Pilot-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            dist/*.zip
+            dist/*.AppImage

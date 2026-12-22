@@ -1,3 +1,4 @@
+import sys
 """Read DBI logs only from a paired LAN host. Does not start any server."""
 from ftplib import FTP, error_perm
 from ipaddress import IPv4Address, IPv4Network
@@ -9,7 +10,7 @@ from o2n_card import Card, CardError
 
 
 def paired_host():
-    client = Path(__file__).resolve().parents[1]/'nx-pilot'
+    client = sys.executable if getattr(sys,'frozen',False) else Path(__file__).resolve().parents[1]/'nx-pilot'
     ip = IPv4Address(subprocess.check_output([client,'find'],text=True,timeout=30).strip())
     if not any(ip in IPv4Network(x) for x in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16')):
         raise CardError('FTP needs a paired LAN address')

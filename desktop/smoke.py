@@ -1,0 +1,31 @@
+"""Exercise the packaged client against a disposable microSD layout."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+with tempfile.TemporaryDirectory() as folder:
+    home = Path(folder)
+    env = dict(os.environ, HOME=folder, USERPROFILE=folder, QT_QPA_PLATFORM='offscreen')
+    def run(*args, success=True):
+        res = subprocess.run([sys.argv[1], *args], env=env, capture_output=True, timeout=45)
+        if (res.returncode == 0) != success:
+            raise RuntimeError((args, res.stderr.decode(errors='replace')))
+        return res.stdout
+
+    assert b'Desktop dependencies' in run('--self-test')
+    for cmd in ('orbitals','install-display','audio','pull','run'):
+        assert b'usage:' in run(cmd, '--help'), cmd
+    card = home/'card'
+    contents = card/'atmosphere/contents'
+    contents.mkdir(parents=True)
+    overlay = card/'switch/.overlays/ovlSysmodules.ovl'
+    overlay.parent.mkdir(parents=True)
+    overlay.touch()
+    run('install-sd',card)
+    key = (home/'.nx-pilot/build/autotest/pair.bin').read_bytes()
+    module = (contents/'4300000053544553/exefs.nsp').read_bytes()
+    assert len(key) == 64 and module.count(key) == 1 and module.startswith(b'PFS0')
+    run('install-sd',card,success=False)
+    print('Packaged CLI and microSD checks passed')

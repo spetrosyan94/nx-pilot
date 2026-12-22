@@ -147,7 +147,7 @@ def recording(host,folder,enabled):
                 print('Audio report unavailable:',exc,file=sys.stderr)
 
 
-if __name__=='__main__':
+def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--setup',action='store_true')
     parser.add_argument('--seconds',type=int,default=900)
@@ -161,3 +161,7 @@ if __name__=='__main__':
         configure(paired_host(),args.ftp_port)
     else:
         listen(paired_host(),args.seconds)
+
+
+if __name__ == '__main__':
+    main()

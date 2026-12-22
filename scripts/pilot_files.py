@@ -119,7 +119,7 @@ def install(card, data, replace=False):
         raise CardError('Overlay readback failed')
 
 
-if __name__ == '__main__':
+def main():
     import argparse
     from autotest.stage_module import DISPLAY_BIN
     parser = argparse.ArgumentParser()
@@ -129,3 +129,7 @@ if __name__ == '__main__':
     with session(args.ftp_port) as card:
         install(card, DISPLAY_BIN.read_bytes(), args.replace)
         print('Verified NX Pilot overlay')
+
+
+if __name__ == '__main__':
+    main()

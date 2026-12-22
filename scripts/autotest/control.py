@@ -10,6 +10,7 @@ from pathlib import Path
 import socket
 import re
 import subprocess
+import sys
 from cryptography.exceptions import InvalidTag
 import struct
 import time
@@ -192,12 +193,30 @@ def local_lans(config):
                 yield ip, network
 
 
+def interfaces():
+    if sys.platform == 'darwin':
+        try:
+            config = subprocess.check_output(['/sbin/ifconfig','-a'], text=True,timeout=2)
+            yield from local_lans(config)
+            return
+        except (OSError, subprocess.SubprocessError):
+            pass
+    import psutil
+    stats = psutil.net_if_stats()
+    for name, addrs in psutil.net_if_addrs().items():
+        if name not in stats or not stats[name].isup:
+            continue
+        for addr in addrs:
+            if addr.family != socket.AF_INET or not addr.netmask:
+                continue
+            net = ipaddress.IPv4Network((addr.address, addr.netmask), strict=False)
+            if net.prefixlen <= 30 and any(net.subnet_of(ipaddress.IPv4Network(cidr))
+                    for cidr in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16')):
+                yield addr.address, net
+
+
 def paired_lan(key):
-    try:
-        config = subprocess.check_output(['/sbin/ifconfig','-a'], text=True,timeout=2)
-    except (OSError, subprocess.SubprocessError):
-        return
-    for ip, network in local_lans(config):
+    for ip, network in interfaces():
         nonce = os.urandom(16)
         expected = discovery_packet(key,nonce,True)
         try:
@@ -221,7 +240,12 @@ def paired_lan(key):
 def discover(key):
     saved = BASE / 'paired-ip'
     previous = saved.read_text().strip() if saved.exists() else ''
-    arp = os.environ.get('NX_PILOT_ARP') or subprocess.check_output(['arp','-an'], text=True)
+    arp = os.environ.get('NX_PILOT_ARP','')
+    if not arp and sys.platform == 'darwin':
+        try:
+            arp = subprocess.check_output(['/usr/sbin/arp','-an'], text=True, timeout=3)
+        except (OSError, subprocess.SubprocessError):
+            pass
     def targets():
         yield from candidates('',previous)
         yield from paired_lan(key)

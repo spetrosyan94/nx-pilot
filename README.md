@@ -1,8 +1,10 @@
 ![NX Pilot • On-device testing](docs/cover.png)
 
-# NX Pilot 0.5.1
+# NX Pilot 0.6.0
 
-**Test on a real Nintendo Switch from a Mac.** Replay controller input, watch the screen, see whether the game is producing sound and collect logs and frame dumps after a run. Developers and AI agents use the same CLI.
+[Desktop preview](docs/desktop.md) · macOS, Windows and Linux packaging · USB or microSD installation · import an existing pairing
+
+**Test on a real Nintendo Switch from your computer.** Replay controller input, watch the screen, see whether the game is producing sound and collect logs and frame dumps after a run. Developers and AI agents use the same CLI.
 
 [Get started](#quick-start) · [Установка](docs/setup.md) · [Сценарии](docs/testing.md) · [Проверки на консоли](docs/device.md) · [Для ИИ-агентов](AGENTS.md) · [Changelog](CHANGELOG.md)
 
@@ -68,10 +70,12 @@ The runner stops on an unexpected screen, a missing reference or a timeout. The 
 
 ## Quick start
 
+For the graphical installer, see [Desktop](docs/desktop.md). The commands below build the original macOS client from source.
+
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-git clone --branch 0.5.1 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.6.0 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ```

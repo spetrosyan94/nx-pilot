@@ -16,3 +16,6 @@ paired-ip
 *.dmp
 
 *.ovl
+dist/
+/NX Pilot.spec
+/nx-pilot.spec

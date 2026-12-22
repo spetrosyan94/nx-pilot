@@ -1,0 +1,24 @@
+# NX Pilot Desktop 0.6.0
+
+The packaged client includes Python, Qt, the USB libraries, an unpaired module template and overlay 0.5.1. No Docker or Python setup is required for end users. Switch hardware validation of this installer is pending. Keep your existing working module 0.3 if you have one.
+
+## First connection
+
+1. Extract the **entire** Windows ZIP and launch nx-pilot.exe, open NX Pilot.app on macOS, or mark NX-Pilot.AppImage executable on Linux. These are development builds without publisher signing or notarization. Linux needs a graphical session and the system libraries for Qt and AppImage.
+2. **Already paired?** Choose **Import pair.bin** and select the original build/autotest/pair.bin. Skip installation. The desktop client refuses to replace an existing key. Keep your old project and backups.
+3. **New Switch setup** requires Atmosphère and ovlSysmodules in Tesla or Ultrahand. Close competing MTP tools, connect a single Switch, start DBI → Run MTP responder and choose **Install via USB**. Exit DBI after verification. If the OS owns the MTP interface or USB access is denied, use the card option below.
+4. Alternatively, power down the Switch, mount the microSD on the computer and choose **Install on microSD**. Select the card root. Wait for verification, safely eject, reinsert and start Atmosphère. This option only creates a new module folder.
+5. Enable NX Pilot under **Sysmodules → Dynamic**. Connect both devices to the same trusted LAN. Click **Find Switch**, then **Console info** and **Capture screen**. Discovery uses UDP 6215 and control uses TCP 6215. Check the console screen before sending inputs.
+
+The installer generates a local pair, personalizes an unpaired module in memory and verifies the files after writing. Never share the installed exefs.nsp or ~/.nx-pilot. Keep ~/.nx-pilot/build/autotest/pair.bin backed up privately. A template alone cannot accept commands. No module installation over FTP.
+
+## CLI and rollback
+
+Run the packaged executable with --help. On macOS use the executable inside Contents/MacOS/NX Pilot. The original shell launcher keeps using the checkout's build directory. The desktop client's captures and logs live under ~/.nx-pilot/build. Copy your calibrated refs into its autotest/refs folder for Orbitals. For optional overlay and audio setup see [setup](setup.md). The app does not install games.
+
+For rollback stop the module and disable Auto Start. With the console powered off, move only the new atmosphere/contents/4300000053544553 folder off the card and restore your previous backup with its matching key. Keep the old client until you verify the replacement.
+
+## Building
+
+Use Python 3.13 in a virtual environment. Run pip install -r desktop/requirements.txt. On Linux or macOS with Docker, run bash desktop/template.sh and bash scripts/display/build.sh. Only transfer build/desktop/module.template and build/display/nx-pilot/nx-pilot.ovl to the packaging host. Never transfer a private build directory.
+Run python desktop/package.py on each target OS and python desktop/smoke.py with the resulting executable path. On Linux x86_64 run bash desktop/linux.sh for AppImage. See the [workflow](../.github/workflows/desktop.yml) for exact steps.

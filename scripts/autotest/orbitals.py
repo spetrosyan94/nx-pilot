@@ -14,7 +14,7 @@ LOG = '/switch/ounce2nx/games/orbitals/logs/last.log'
 
 
 def plan(name,usb=True):
-    profile = json.loads(Path('profiles',name+'.json').read_text())
+    profile = json.loads((Path(getattr(sys,'_MEIPASS','.'))/'profiles'/(name+'.json')).read_text())
     if int(profile['game'],16)!=GAME:
         raise ValueError('wrong target for Orbitals')
     if usb:
@@ -120,13 +120,13 @@ def monitor(call,folder,seconds=600):
 
 
 def pull(ftp_port=None):
-    owner = '' if ftp_port else subprocess.check_output(['ioreg','-r','-n','DBI MTP','-l','-w0'],text=True)
+    owner = '' if ftp_port or sys.platform != 'darwin' else subprocess.check_output(['ioreg','-r','-n','DBI MTP','-l','-w0'],text=True)
     if any('UsbExclusiveOwner' in line and 'Android File Tra' in line for line in owner.splitlines()):
         subprocess.run(['osascript','-e','tell application "Android File Transfer" to quit'],check=True)
         time.sleep(1)
     transport = ['--ftp-port',str(ftp_port)] if ftp_port else []
-    proc = subprocess.run(['./nx-pilot','pull','--game','orbitals','--wait','20',*transport],
-                          text=True,stdout=subprocess.PIPE,check=True)
+    proc = subprocess.run([sys.executable if getattr(sys,'frozen',False) else './nx-pilot','pull','--game','orbitals','--wait','20',*transport],
+                          encoding="utf-8",stdout=subprocess.PIPE,check=True)
     root = Path(proc.stdout.splitlines()[0].rsplit(' ',2)[0])
     data = json.loads((root/'summary.json').read_text())
     print('Archive',root,flush=True)
