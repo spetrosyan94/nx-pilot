@@ -6,6 +6,31 @@ from pilot_logs import summary
 
 
 class AutoTest(unittest.TestCase):
+    def test_gpu_diagnostics(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root/'last.log').write_text(
+                'I P24: display 60 source 1920x1080 output 1280x720\n'
+                'E NVN: memory pool 3: mapping 0x1000000 bytes it gave back again failed: 0x10801\n'
+                'E NVN: memory pool 4: mapping 0x100000 bytes it gave back again failed: 0x10801\n'
+                'I P25: GPU pending yields 12\nI game stopped: out of memory (code 0x101)\n')
+            result = summary(root)
+            self.assertEqual(result['stop_reason'], 'out of memory')
+            self.assertEqual(result['gpu_pending_yields'], '12')
+            self.assertEqual(result['gpu_16m_failures'], 1)
+            self.assertEqual(result['display_source_output'], ('1920x1080','1280x720'))
+
+    def test_staging_floor(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            log = root/'last.log'
+            log.write_text('I P23: FIFO SD slot reuse\n')
+            self.assertIsNone(summary(root)['staging_floor_reuse'])
+            log.write_text('I P24: trim_floor 1 card_only_reuse 3\n'
+                           'I P24: trim_floor 12 card_only_reuse 34\n'
+                           'I P24: trim_floor 22 card_only_reuse ')
+            self.assertEqual(tuple(summary(root)['staging_floor_reuse']), ('12','34'))
+
     def test_sd_slots(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

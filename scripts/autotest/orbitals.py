@@ -75,7 +75,8 @@ def report(folder,root,before,after):
               'pool_free_KiB_initial_restored','early_raw_rejected_zero_age_cold','state_cooldown_shortened',
               'logical_peak_MiB','scene_translations','fragment_counts',
               'maps_waited_then_succeeded','failed_cpu_maps','failed_gpu_maps','spills_returns_errors',
-              'sd_slots','pool_ms_restored_admitted_stop_rc','failed_restore','sd_pieces_pauses_max_read_wait_us',
+              'sd_slots','staging_floor_reuse','gpu_pending_yields','display_source_output',
+              'stop_reason','gpu_16m_failures','pool_ms_restored_admitted_stop_rc','failed_restore','sd_pieces_pauses_max_read_wait_us',
               'pool_failure','map_failure','failed_wait','crash_pc_far','svc_break','clocks_MHz','capture_complete')
     outcome['comparison'] = {name:[previous.get(name),stats.get(name)] for name in fields}
     outcome['baseline_sha256'] = before['files'][LOG]
