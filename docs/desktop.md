@@ -1,4 +1,4 @@
-# NX Pilot Desktop 0.6.9
+# NX Pilot Desktop 0.6.10
 
 [Install in 3 steps](install.md#english) · [Установка в 3 шага](install.md#русский)
 
@@ -35,4 +35,4 @@ Run `python desktop/check_preview.py` with the desktop dependencies installed. I
 
 ## Publishing
 
-Push a version tag such as `0.6.9` or `v0.6.9` matching the Desktop version and a single `## 0.6.9` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+Push a version tag such as `0.6.10` or `v0.6.10` matching the Desktop version and a single `## 0.6.10` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.

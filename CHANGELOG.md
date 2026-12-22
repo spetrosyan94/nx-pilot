@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.10
+
+- Added README links to the demo, GBAtemp discussion and Boosty.
+- Documentation only. No update or re-pairing needed.
+
 ## 0.6.9
 
 - The [agent guide](docs/agents.md) now covers closing and restarting the game under test without a second approval, including recovery from a persistent black screen.
