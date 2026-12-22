@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.4
+
+- Fixed Windows console output during USB maintenance checks. This includes the 0.6.3 changes, which failed Windows CI before publication.
+- Desktop, module and overlay share the same version. Use **Install / Update NX Pilot** via DBI to preserve pairing and settings. **Advanced settings → Remove NX Pilot from Switch** removes the module, overlay, Auto Start and known preferences after a private backup. See [instructions](docs/install.md).
+
 ## 0.6.3
 
 - Desktop, the Switch module and the overlay share one version. Use **Install / Update NX Pilot** with DBI to update a paired Desktop installation while retaining settings and Auto Start.
