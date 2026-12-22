@@ -1,12 +1,16 @@
 ![NX Pilot • On-device testing](docs/cover.png)
 
-# NX Pilot 0.4
+# NX Pilot 0.4.1
 
 **Run repeatable tests on a real Nintendo Switch from your Mac.** NX Pilot gives developers and AI agents a command-line interface to launch an installed build, replay controller input, check what appears on screen and collect diagnostic logs after a crash.
 
 [Установка](docs/setup.md) · [Сценарии](docs/testing.md) · [Проверки на консоли](docs/device.md) · [Для ИИ-агентов](AGENTS.md)
 
 **Experimental.** A paired Mac can send controller input in HOME and applications. Use a trusted local network and a console you control. Keep build artifacts private.
+
+## New in 0.4.1
+
+The Mac client checks the DBI 921 FTP submenu before selecting SD browsing. **Recalibrate the DBI references for both USB and FTP** using the [upgrade notes](CHANGELOG.md#041). Keep the 0.4 overlay and paired module.
 
 ## New in 0.4
 
@@ -49,7 +53,7 @@ The runner stops on an unexpected screen, a missing reference or a timeout. The 
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-git clone --branch 0.4 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.4.1 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ```

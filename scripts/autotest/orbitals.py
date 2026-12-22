@@ -23,13 +23,15 @@ def plan(name,usb=True):
 
 
 def transfer_steps(launch,back):
-    # Use the calibrated DBI menu anchors. Only the running server needs
-    # a new local reference. Do not assume an MTP screen is FTP.
-    ftp = next(i for i,x in enumerate(back) if x['match'].endswith('/dbi-ftp.jpg'))
-    active = dict(launch[0],box=[5,3,155,32],tolerance=2,match='build/autotest/refs/ftp-active.jpg')
+    # DBI 921 opens a submenu with installation selected. Never accept it.
+    ftp = next(i for i,x in enumerate(back) if x['match'].endswith('/dbi-ftp-selected.jpg'))
+    active = dict(launch[0],box=[42,3,118,7],tolerance=2,match='build/autotest/refs/ftp-active.jpg')
     selected = dict(back[ftp],click='HOME')
     start = [active,selected,*launch[2:]]
-    end = [*back[:ftp],dict(back[ftp],click='A',delay=2),dict(active,click=None)]
+    menu = [dict(back[ftp],match=f'build/autotest/refs/ftp-{name}.jpg',
+                 box=[56,39,106,51],click=key,delay=1,tolerance=3)
+            for name,key in [('install-sd','DOWN'),('install-nand','DOWN'),('browse','A')]]
+    end = [*back[:ftp],dict(back[ftp],click='A',delay=1),*menu,dict(active,click=None)]
     end[-1].pop('click')
     return start,end
 
@@ -37,8 +39,14 @@ def transfer_steps(launch,back):
 def open_ftp(call,folder,steps,allow_active=True):
     """Only enter from a known screen. Never learn a reference from an unknown prompt."""
     route = steps[:-1]
+    if not allow_active:
+        # First use may open the submenu, but cannot select an uncalibrated action.
+        start = next(i+1 for i,x in enumerate(route) if x['match'].endswith('/dbi-ftp-selected.jpg'))
+        if any(not Path(x['match']).is_file() for x in route[start:]):
+            route = route[:start]
+            print('Missing FTP submenu references. Inspect the selection before further input.',flush=True)
     candidates = [0] + [i for i,x in enumerate(route) if x['match'].endswith(
-        ('/dbi-first.jpg','/dbi-ftp.jpg'))]
+        ('/dbi-first.jpg','/dbi-ftp-selected.jpg'))]
     if allow_active:
         candidates.append(len(route))
     ready = c.prepare(steps if allow_active else route,GAME)
@@ -67,7 +75,7 @@ def open_ftp(call,folder,steps,allow_active=True):
 
 
 def stop_ftp(call,folder,back,name='stop-ftp'):
-    idle = dict(back[-2])
+    idle = dict(next(step for step in back if step["match"].endswith("/dbi-ftp-selected.jpg")))
     idle.pop('click')
     c.run(call,[dict(back[-1],click='B'),idle],folder/name,GAME)
 

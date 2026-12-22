@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1
+
+- Corrected the DBI 921 FTP and HTTP menu order. The FTP route checks both installation entries and selects **Browse SD** only after matching its frame.
+- On first use, `ftp-open` stops at the submenu if any submenu reference is missing. The automated cycle requires the complete set.
+- Improved Orbitals menu recognition by comparing the label in a smaller region over the animated background.
+
+**Mac client only.** Keep the 0.4 overlay, paired 0.3 module and local keys. For both USB and FTP capture fresh `dbi-ftp-selected.jpg` and `dbi-http-selected.jpg`. Older labels may be reversed. For FTP also verify `ftp-install-sd.jpg`, `ftp-install-nand.jpg`, `ftp-browse.jpg` and `ftp-active.jpg`. Follow the [calibration guide](docs/testing.md#ftp). Keep screenshots private.
+
 ## 0.4
 
 - Added **File transfer** to the English overlay. USB is the default. FTP is opt-in and requires the Mac client to request it explicitly.

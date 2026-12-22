@@ -71,8 +71,12 @@ class FileTransfer(unittest.TestCase):
         self.assertEqual(start[0]['match'],finish[-1]['match'])
         self.assertEqual(finish[-2]['click'],'A')
         self.assertNotIn('click',finish[-1])
-        self.assertEqual(start[1]['match'],finish[-2]['match'])
+        self.assertEqual(start[1]['match'],finish[-5]['match'])
         self.assertEqual(start[1]['click'],'HOME')
+        self.assertEqual([(Path(x['match']).name,x['click']) for x in finish[-5:-1]],[
+            ('dbi-ftp-selected.jpg','A'),('ftp-install-sd.jpg','DOWN'),
+            ('ftp-install-nand.jpg','DOWN'),('ftp-browse.jpg','A')])
+        self.assertFalse(any('http' in x['match'] and x.get('click')=='A' for x in finish))
 
     def test_agent_bootstrap_and_guard(self):
         import orbitals as o
@@ -84,7 +88,7 @@ class FileTransfer(unittest.TestCase):
                 o.c.Image.new('RGB',(320,180),(shade,shade,shade)).save(path)
                 return dict(match=str(path),title=title,screen='home',tolerance=2,click='A')
             steps = [step('home',30,'0'),step('dbi-first',60,'1'),
-                     step('dbi-ftp',120,'1'),step('active',220,'1')]
+                     step('dbi-ftp-selected',120,'1'),step('active',220,'1')]
             def frame(i):
                 return Path(steps[i]['match']).read_bytes()
             with patch.object(o.c,'run') as run:
@@ -102,10 +106,20 @@ class FileTransfer(unittest.TestCase):
                 self.assertEqual(run.call_args.args[1],steps[1:3])
                 self.assertEqual((folder/'check-ftp.jpg').read_bytes(),call.return_value[1])
                 self.assertFalse(Path(steps[-1]['match']).exists())
+                steps.insert(3,dict(steps[2],match=str(folder/'ftp-install-sd.jpg'),click='DOWN'))
+                run.reset_mock()
+                call.side_effect = [(1,frame(2)),(1,frame(1))]
+                o.open_ftp(call,folder,steps,allow_active=False)
+                run.assert_called_once()
+                self.assertEqual(run.call_args.args[1],steps[2:3])
+                run.reset_mock()
+                with self.assertRaises(FileNotFoundError):
+                    o.open_ftp(call,folder,steps)
+                run.assert_not_called()
 
     def test_cleanup_after_failed_pull(self):
         import orbitals as o
         with patch.object(o.c,'run') as run, patch.object(o,'pull',side_effect=OSError):
             with self.assertRaises(OSError):
-                o.collect(None,Path('unused'),[dict(click='A'),dict(match='active')],{},5000)
-            self.assertEqual(run.call_args.args[1],[dict(match='active',click='B'),{}])
+                o.collect(None,Path('unused'),[dict(match='refs/dbi-ftp-selected.jpg',click='A'),dict(match='active')],{},5000)
+            self.assertEqual(run.call_args.args[1],[dict(match='active',click='B'),dict(match='refs/dbi-ftp-selected.jpg')])

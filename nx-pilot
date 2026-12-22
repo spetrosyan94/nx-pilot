@@ -3,10 +3,10 @@ set -eu
 cd "$(dirname "$0")"
 umask 077
 case "${1:-}" in
-    --version) echo "NX Pilot 0.4"; exit 0 ;;
+    --version) echo "NX Pilot 0.4.1"; exit 0 ;;
     --help|-h|"")
         cat <<'HELP'
-NX Pilot 0.4
+NX Pilot 0.4.1
   ./nx-pilot setup                 Prepare the Mac and build a paired module
   ./nx-pilot status                Check USB and DBI MTP
   ./nx-pilot install-module        Install via DBI and verify by reading back
