@@ -36,7 +36,7 @@ def pair(path):
     return key
 
 
-def install_sd(root, tid, metadata, template, key_path):
+def install_sd(root, tid, metadata, template, key_path, display):
     """Fresh installation only. Never replace a module or follow a card symlink."""
     contents = root/'atmosphere/contents'
     overlay = root/'switch/.overlays/ovlSysmodules.ovl'
@@ -45,13 +45,20 @@ def install_sd(root, tid, metadata, template, key_path):
     target = contents/tid
     if target.exists() or target.is_symlink():
         raise FileExistsError('Existing module directory. Import its pair.bin instead.')
+    dest_overlay = overlay.with_name('nx-pilot.ovl')
+    if overlay.resolve() != root.resolve()/'switch/.overlays/ovlSysmodules.ovl' or dest_overlay.is_symlink():
+        raise ValueError('Unsafe overlay path')
+    if dest_overlay.exists() and dest_overlay.read_bytes() != display:
+        raise FileExistsError('Different overlay found. Back it up before updating.')
     data = personalize(template, pair(key_path))
     target.mkdir()
-    for name, body in [('exefs.nsp',data), ('toolbox.json',metadata)]:
-        dest = target/name
+    files = [(target/'exefs.nsp', data), (target/'toolbox.json', metadata)]
+    if not dest_overlay.exists():
+        files.insert(0, (dest_overlay, display))
+    for dest, body in files:
         with dest.open('xb') as output:
             output.write(body)
             output.flush()
             os.fsync(output.fileno())
         if dest.read_bytes() != body:
-            raise IOError('Readback failed: '+name)
+            raise IOError('Readback failed: '+dest.name)

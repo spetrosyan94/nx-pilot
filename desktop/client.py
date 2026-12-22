@@ -15,18 +15,30 @@ import pilot_logs
 import pilot_audio
 import stage_module
 
-VERSION = '0.6.0'
+VERSION = '0.6.1'
 HOME = Path.home() / '.nx-pilot'
 KEY = HOME / 'build/autotest/pair.bin'
 
 
+def overlay_data():
+    path = ASSETS/'nx-pilot.ovl' if FROZEN else stage_module.DISPLAY_BIN
+    data = path.read_bytes()
+    if data[16:20] != b'NRO0':
+        raise ValueError('Invalid NX Pilot overlay')
+    return data
+
+
 def install():
+    overlay = overlay_data()
     template = (ASSETS/'module.template').read_bytes()
     with closing(stage_module.DbiCard()) as card:
         if card.exists(stage_module.BASE+'/exefs.nsp') and not KEY.exists():
             raise RuntimeError('Existing module detected. Import its pair.bin first.')
+        if card.exists(stage_module.OVERLAY) and card.read(stage_module.OVERLAY) != overlay:
+            raise RuntimeError('Different overlay found. Back it up before updating.')
         stage_module.stage(card, personalize(template, pair(KEY)))
-    print('Verified. Exit DBI, enable NX Pilot in Sysmodules → Dynamic, then click Find Switch.')
+        stage_module.stage_display(card, overlay)
+    print('Verified. Exit DBI, enable NX Pilot in Sysmodules → Dynamic, then click Connect to Switch.')
 
 
 def import_key(path):
@@ -36,7 +48,7 @@ def import_key(path):
     KEY.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with KEY.open('xb') as f:
         f.write(data)
-    print('Pair imported. Click Find Switch.')
+    print('Pair imported. Click Connect to Switch.')
 
 
 def command():
@@ -52,7 +64,7 @@ def command():
         install()
     elif action == 'install-sd':
         install_sd(Path(sys.argv[2]), stage_module.TID, stage_module.META,
-                   (ASSETS/'module.template').read_bytes(), KEY)
+                   (ASSETS/'module.template').read_bytes(), KEY, overlay_data())
         print('Verified. Eject the card safely. Enable NX Pilot in Sysmodules → Dynamic.')
     elif action == 'import-pair':
         import_key(Path(sys.argv[2]))

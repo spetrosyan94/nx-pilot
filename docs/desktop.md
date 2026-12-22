@@ -1,4 +1,4 @@
-# NX Pilot Desktop 0.6.0
+# NX Pilot Desktop 0.6.1
 
 [Install in 3 steps](install.md#english) · [Установка в 3 шага](install.md#русский)
 
@@ -7,10 +7,10 @@ The packaged client includes Python, Qt, the USB libraries, an unpaired module t
 ## First connection
 
 1. Extract the **entire** Windows ZIP and launch nx-pilot.exe, open NX Pilot.app on macOS, or mark NX-Pilot.AppImage executable on Linux. These are development builds without publisher signing or notarization. Linux needs a graphical session and the system libraries for Qt and AppImage.
-2. **Already paired?** Choose **Import pair.bin** and select the original build/autotest/pair.bin. Skip installation. The desktop client refuses to replace an existing key. Keep your old project and backups.
-3. **New Switch setup** requires Atmosphère and ovlSysmodules in Tesla or Ultrahand. Close competing MTP tools, connect a single Switch, start DBI → Run MTP responder and choose **Install via USB**. Exit DBI after verification. If the OS owns the MTP interface or USB access is denied, use the card option below.
-4. Alternatively, power down the Switch, mount the microSD on the computer and choose **Install on microSD**. Select the card root. Wait for verification, safely eject, reinsert and start Atmosphère. This option only creates a new module folder.
-5. Enable NX Pilot under **Sysmodules → Dynamic**. Connect both devices to the same trusted LAN. Click **Find Switch**, then **Console info** and **Capture screen**. Discovery uses UDP 6215 and control uses TCP 6215. Check the console screen before sending inputs.
+2. **Already paired?** Choose **Advanced settings → Import pair.bin** and select the original build/autotest/pair.bin. Skip installation. The desktop client refuses to replace an existing key. Keep your old project and backups.
+3. **New Switch setup** requires Atmosphère and ovlSysmodules in Tesla or Ultrahand. Close competing MTP tools, connect a single Switch, start DBI → Run MTP responder and choose **Install NX Pilot**. Exit DBI after verification. If the OS owns the MTP interface or USB access is denied, use the card option below.
+4. Alternatively, power down the Switch, mount the microSD on the computer and choose **Advanced settings → Install on microSD**. Select the card root. Wait for verification, safely eject, reinsert and start Atmosphère. Both methods install the module and overlay. A different existing overlay stops installation.
+5. Enable NX Pilot under **Sysmodules → Dynamic**. Connect both devices to the same trusted LAN. Click **Connect to Switch**. On later launches the app automatically requests a screenshot when a pairing key exists. Discovery uses UDP 6215 and control uses TCP 6215. Check the console screen before sending inputs.
 
 The installer generates a local pair, personalizes an unpaired module in memory and verifies the files after writing. Never share the installed exefs.nsp or ~/.nx-pilot. Keep ~/.nx-pilot/build/autotest/pair.bin backed up privately. A template alone cannot accept commands. No module installation over FTP.
 

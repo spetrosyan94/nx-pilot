@@ -43,7 +43,7 @@ class DesktopTests(unittest.TestCase):
 
     def test_new_card_only(self):
         def install():
-            install_sd(self.root,'test',b'{}',self.template,self.key)
+            install_sd(self.root,'test',b'{}',self.template,self.key,b"display")
         with self.assertRaises(ValueError):
             install()
         contents = self.root/'atmosphere/contents'
@@ -51,7 +51,14 @@ class DesktopTests(unittest.TestCase):
         overlay = self.root/'switch/.overlays/ovlSysmodules.ovl'
         overlay.parent.mkdir(parents=True)
         overlay.touch()
+        display = overlay.with_name("nx-pilot.ovl")
+        display.write_bytes(b"old")
+        with self.assertRaises(FileExistsError):
+            install()
+        self.assertFalse(self.key.exists())
+        display.unlink()
         install()
+        self.assertEqual(display.read_bytes(), b"display")
         target = contents/'test/exefs.nsp'
         self.assertEqual(target.read_bytes(),personalize(self.template,self.key.read_bytes()))
         target.write_bytes(b'original')

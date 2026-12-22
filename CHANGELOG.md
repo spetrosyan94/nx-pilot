@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1
+
+- Simplified Desktop setup. USB and microSD install the module and overlay together. Paired clients try to capture the Switch screen at startup.
+- Existing module 0.3 and overlay 0.5.1 remain compatible. No console update required. See [migration and rollback](docs/desktop.md).
+
 ## 0.6.0
 
 - Added a desktop preview with local pairing, USB and microSD installation, discovery, device information and screenshots.

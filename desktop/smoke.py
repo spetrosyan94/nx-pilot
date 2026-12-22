@@ -24,6 +24,7 @@ with tempfile.TemporaryDirectory() as folder:
     overlay.parent.mkdir(parents=True)
     overlay.touch()
     run('install-sd',card)
+    assert overlay.with_name('nx-pilot.ovl').read_bytes()[16:20] == b'NRO0'
     key = (home/'.nx-pilot/build/autotest/pair.bin').read_bytes()
     module = (contents/'4300000053544553/exefs.nsp').read_bytes()
     assert len(key) == 64 and module.count(key) == 1 and module.startswith(b'PFS0')

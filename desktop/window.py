@@ -1,67 +1,100 @@
 from pathlib import Path
 import sys
-from PySide6.QtCore import QProcess, Qt
+from PySide6.QtCore import QProcess, Qt, QTimer
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QApplication, QWidget, QLabel, QPushButton,
-                               QGridLayout, QFileDialog, QVBoxLayout)
+                               QGridLayout, QFileDialog, QVBoxLayout, QLayout)
 
 
 class Pilot(QWidget):
     def __init__(self, version, home, key):
         super().__init__()
         self.key = key
-        self.setWindowTitle('NX Pilot  '+version)
-        self.setMinimumWidth(620)
+        self.setWindowTitle('NX Pilot')
+        self.setFixedWidth(720)
         self.setStyleSheet("""
-            QWidget {background:#102031;color:#edf6ff;font-size:14px}
-            QLabel#title {font-size:26px;font-weight:bold}
-            QLabel#screen {background:#07121e;color:#9db6c9;border-radius:12px}
-            QPushButton {background:#24425a;padding:12px;border-radius:8px}
-            QPushButton#install {background:#69e2c7;color:#09212b;font-weight:bold}
-            QPushButton:hover {border:1px solid #69e2c7}
-            QPushButton:disabled {background:#192f43;color:#8595a8}
+            QWidget {background:#09192f;color:#d5e1ec;font-size:14px}
+            QLabel#hint {color:#ffe8be;font-weight:600}
+            QLabel#version {color:#95aac1;font-size:12px}
+            QPushButton {background:#142c46;color:#e1edf5;border:1px solid #29435d;
+                         padding:10px;border-radius:9px;font-weight:500}
+            QPushButton:hover {background:#203f5b}
+            QPushButton#usb, QPushButton#wifi {padding:15px;font-size:16px;font-weight:bold}
+            QPushButton#usb {background:#ff802f;color:#09192f;border:none}
+            QPushButton#usb:hover {background:#ff9954}
+            QPushButton#wifi {background:#102f39;color:#67e1c7;border:1px solid #368a80}
+            QPushButton#wifi:hover {background:#194648}
+            QPushButton#more {background:transparent;color:#b2c6dc;border:none;padding:5px}
+            QPushButton#more:hover {color:#ffe8be}
+            QPushButton:focus {border:2px solid #ffe8be}
+            QPushButton:disabled, QPushButton#usb:disabled, QPushButton#wifi:disabled
+                {background:#152940;color:#8399b1;border:1px solid #20344c}
         """)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24,24,24,24)
-        layout.setSpacing(14)
-        title = QLabel('NX Pilot   /   '+version)
-        title.setObjectName('title')
-        layout.addWidget(title)
-        layout.addWidget(QLabel('1   Connect via USB and open DBI → Run MTP responder.\n'
-                               '2   Install the module, exit DBI and enable NX Pilot in Sysmodules.\n'
-                               '3   Join the same private Wi-Fi network and choose Find Switch.'))
-        self.buttons = QWidget()
-        grid = QGridLayout(self.buttons)
-        grid.setContentsMargins(0,0,0,0)
-        for i,(text,action) in enumerate([
-                ('Install via USB','install-module'),('Import pair.bin','import-pair'),
-                ('Find Switch','find'),('Console info','info'),('Capture screen','screen'),
-                ('Install on microSD','install-sd')]):
-            button = QPushButton(text)
-            if not i:
-                button.setObjectName('install')
-            button.clicked.connect(lambda checked=False, cmd=action: self.start(cmd))
-            grid.addWidget(button,i//3,i%3)
-            if i == 1:
-                self.import_button = button
-                button.setEnabled(not key.exists())
-        layout.addWidget(self.buttons)
-        self.screen = QLabel('Switch  /  Screen capture')
-        self.screen.setObjectName('screen')
+        layout.setSizeConstraint(QLayout.SetFixedSize)
+        layout.setContentsMargins(0,0,0,0)
+        layout.setSpacing(0)
+        self.screen = QLabel()
         self.screen.setAlignment(Qt.AlignCenter)
-        self.screen.setMinimumSize(560,315)
+        self.screen.setFixedSize(720,288)
+        assets = Path(sys._MEIPASS) if getattr(sys,'frozen',False) else Path(__file__).resolve().parents[1]/'docs'
+        self.cover = QPixmap(str(assets/'cover.png'))
+        self.screen.setPixmap(self.cover.scaledToWidth(1440,Qt.SmoothTransformation))
+        self.screen.setScaledContents(True)
         layout.addWidget(self.screen)
-        self.status = QLabel('Paired locally' if key.exists() else 'Already installed? Import your existing pair.bin.')
+        self.buttons = QWidget()
+        layout.addWidget(self.buttons)
+        grid = QGridLayout(self.buttons)
+        grid.setContentsMargins(32,6,32,18)
+        grid.setHorizontalSpacing(14)
+        grid.setVerticalSpacing(14)
+        for i, (text, cmd, style) in enumerate([
+                ('Install NX Pilot', 'install-module', 'usb'),
+                ('Connect to Switch', 'screen', 'wifi')]):
+            button = QPushButton(text)
+            button.setObjectName(style)
+            button.clicked.connect(lambda checked=False, action=cmd: self.start(action))
+            grid.addWidget(button,1,i)
+            grid.setColumnStretch(i,1)
+        self.connect_button = button
+        self.status = QLabel('Ready to connect  ·  Enable NX Pilot in Sysmodules and join the same Wi-Fi.'
+                             if key.exists() else 'Connect your Switch via USB and open DBI → Run MTP responder.')
+        self.status.setObjectName('hint')
         self.status.setWordWrap(True)
+        self.status.setAlignment(Qt.AlignCenter)
         self.status.setTextFormat(Qt.PlainText)
         self.status.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        layout.addWidget(self.status)
+        grid.addWidget(self.status,0,0,1,2)
+        more = QPushButton('▸  Advanced settings')
+        more.setObjectName('more')
+        more.setCheckable(True)
+        grid.addWidget(more,2,0,Qt.AlignLeft)
+        label = QLabel('Desktop   /   v'+version)
+        label.setObjectName('version')
+        grid.addWidget(label,2,1,Qt.AlignRight)
+        panel = QWidget()
+        tools = QGridLayout(panel)
+        tools.setContentsMargins(0,0,0,0)
+        for i,(text,cmd) in enumerate([('Install on microSD','install-sd'),
+                ('Import pair.bin','import-pair'),('Console info','info'),('Capture screen','screen')]):
+            button = QPushButton(text)
+            button.clicked.connect(lambda checked=False, action=cmd: self.start(action))
+            tools.addWidget(button,i//2,i%2)
+            if cmd == 'import-pair':
+                self.import_button = button
+                button.setEnabled(not key.exists())
+        grid.addWidget(panel,3,0,1,2)
+        panel.hide()
+        more.toggled.connect(panel.setVisible)
+        more.toggled.connect(lambda open_: more.setText(('▾' if open_ else '▸')+'  Advanced settings'))
         self.proc = QProcess(self)
         self.proc.setProcessChannelMode(QProcess.MergedChannels)
         self.proc.finished.connect(self.done)
         self.proc.errorOccurred.connect(self.failed)
 
     def start(self, cmd):
+        if self.proc.state() != QProcess.NotRunning:
+            return
         args = [cmd]
         if cmd == 'install-sd':
             root = QFileDialog.getExistingDirectory(self,'Choose Switch microSD root')
@@ -80,7 +113,7 @@ class Pilot(QWidget):
             args.insert(0,str(Path(__file__).with_name('client.py')))
         self.cmd = cmd
         self.buttons.setEnabled(False)
-        self.status.setText('Working…')
+        self.status.setText('Looking for your Switch…' if cmd == 'screen' else 'Working…')
         self.proc.start(sys.executable,args)
 
     def failed(self, error):
@@ -92,8 +125,22 @@ class Pilot(QWidget):
         self.buttons.setEnabled(True)
         self.import_button.setEnabled(not self.key.exists())
         text = bytes(self.proc.readAllStandardOutput()).decode('utf8','replace').strip()
-        if not code and self.cmd == 'screen' and text:
-            self.screen.setPixmap(QPixmap(text.splitlines()[-1]).scaled(560,315,Qt.KeepAspectRatio,Qt.SmoothTransformation))
+        if state != QProcess.NormalExit:
+            code = 1
+        if self.cmd == 'screen':
+            frame = QPixmap(text.splitlines()[-1]) if text and not code else QPixmap()
+            if frame.isNull():
+                self.screen.setFixedHeight(288)
+                self.screen.setPixmap(self.cover)
+                self.connect_button.setText('Connect to Switch')
+                text = 'Check Wi-Fi and Sysmodules → Dynamic → NX Pilot.\n' + text[-180:]
+            else:
+                self.screen.setFixedHeight(405)
+                self.screen.setPixmap(frame)
+                self.connect_button.setText('Refresh screen')
+                text = 'Connected  ·  Switch screen captured'
+        elif not code and self.cmd.startswith('install'):
+            text = text.splitlines()[-1]
         self.status.setText(text or ('Command failed' if code else 'Done'))
 
     def closeEvent(self, event):
@@ -108,4 +155,6 @@ def launch(*args):
     app = QApplication(sys.argv)
     window = Pilot(*args)
     window.show()
+    if window.key.is_file():
+        QTimer.singleShot(0, lambda: window.start('screen'))
     sys.exit(app.exec())

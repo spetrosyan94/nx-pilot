@@ -33,8 +33,9 @@ def add(c, path, data=None):
         raise RuntimeError('readback failed: ' + path)
 
 
-def stage_display(c):
-    data = DISPLAY_BIN.read_bytes()
+def stage_display(c, data=None):
+    if data is None:
+        data = DISPLAY_BIN.read_bytes()
     if data[16:20] != b'NRO0' or not c.is_dir('/switch/.overlays'):
         raise RuntimeError('missing Tesla overlay directory or invalid overlay')
     if not c.exists(OVERLAY):
