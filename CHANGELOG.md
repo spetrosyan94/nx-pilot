@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.3
+
+- Desktop, the Switch module and the overlay share one version. Use **Install / Update NX Pilot** with DBI to update a paired Desktop installation while retaining settings and Auto Start.
+- Added **Remove NX Pilot from Switch** under Advanced settings. It removes the paired module, overlay and known settings after confirmation and backup. The computer keeps its key.
+- See [USB instructions](docs/install.md) and [rollback](docs/desktop.md). Removal was tested on hardware and updates against a backup with simulated DBI.
+
 ## 0.6.2
 
 - Version tags now publish the matching changelog and tested macOS, Windows and Linux packages together with SHA256SUMS.

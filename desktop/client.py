@@ -3,7 +3,7 @@ import os
 import sys
 from contextlib import closing
 from pathlib import Path
-from pairing import personalize, pair, install_sd
+from pairing import personalize, install_sd
 
 FROZEN = getattr(sys, 'frozen', False)
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,8 +14,9 @@ import control
 import pilot_logs
 import pilot_audio
 import stage_module
+import maintenance
 
-VERSION = '0.6.2'
+VERSION = ((ASSETS if FROZEN else ROOT)/'VERSION').read_text().strip()
 HOME = Path.home() / '.nx-pilot'
 KEY = HOME / 'build/autotest/pair.bin'
 
@@ -28,17 +29,10 @@ def overlay_data():
     return data
 
 
-def install():
-    overlay = overlay_data()
-    template = (ASSETS/'module.template').read_bytes()
+def install(remove=False):
+    package = None if remove else ((ASSETS/'module.template').read_bytes(), overlay_data(), VERSION)
     with closing(stage_module.DbiCard()) as card:
-        if card.exists(stage_module.BASE+'/exefs.nsp') and not KEY.exists():
-            raise RuntimeError('Existing module detected. Import its pair.bin first.')
-        if card.exists(stage_module.OVERLAY) and card.read(stage_module.OVERLAY) != overlay:
-            raise RuntimeError('Different overlay found. Back it up before updating.')
-        stage_module.stage(card, personalize(template, pair(KEY)))
-        stage_module.stage_display(card, overlay)
-    print('Verified. Exit DBI, enable NX Pilot in Sysmodules → Dynamic, then click Connect to Switch.')
+        maintenance.maintain(card, KEY, HOME/'backups', package)
 
 
 def import_key(path):
@@ -62,8 +56,12 @@ def command():
         print('NX Pilot', VERSION)
     elif action == 'install-module':
         install()
+    elif action == 'remove-switch':
+        if sys.argv[2:] != ['--confirm']:
+            raise ValueError('Stop NX Pilot and use remove-switch --confirm to remove it via DBI.')
+        install(remove=True)
     elif action == 'install-sd':
-        install_sd(Path(sys.argv[2]), stage_module.TID, stage_module.META,
+        install_sd(Path(sys.argv[2]), stage_module.TID, maintenance.metadata(VERSION),
                    (ASSETS/'module.template').read_bytes(), KEY, overlay_data())
         print('Verified. Eject the card safely. Enable NX Pilot in Sysmodules → Dynamic.')
     elif action == 'import-pair':
@@ -100,6 +98,8 @@ def command():
         window.close()
         usb1.loadLibrary(ctypes.CDLL(str(libusb_package.get_library_path())))
         personalize((ASSETS/'module.template').read_bytes(), os.urandom(64))
+        if window.cover.isNull() or VERSION.encode() not in overlay_data() or b'NX Pilot '+VERSION.encode() not in (ASSETS/'module.template').read_bytes():
+            raise ValueError('Missing artwork or mismatched Switch package')
         print('Desktop dependencies and template OK')
     else:
         control.main()

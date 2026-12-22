@@ -9,6 +9,8 @@
 #include <string.h>
 #include <sys/time.h>
 #include "pair.h"
+#include "version.h"
+static const char pilot_version[] __attribute__((used,retain)) = "NX Pilot " PILOT_VERSION;
 
 u32 __nx_applet_type = AppletType_None;
 void __libnx_initheap(void) {

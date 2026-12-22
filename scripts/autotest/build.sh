@@ -18,6 +18,8 @@ if not P('pair.bin').exists():
 secret=P('pair.bin').read_bytes()
 assert len(secret)==64
 P('bridge/source/pair.h').write_text('static const unsigned char pair[64]={'+','.join(map(str,secret))+'};\n')
+version=P('../../VERSION').read_text().strip()
+P('bridge/source/version.h').write_text('#define PILOT_VERSION '+json.dumps(version)+'\n')
 src=P('upstream/sys-botbase')
 P('bridge/Makefile').write_text((src/'Makefile').read_text().replace('sys-botbase','nx-pilot').replace('-lm -lnx','-lmbedcrypto -lm -lnx'))
 cfg=json.loads((src/'sys-botbase.json').read_text())

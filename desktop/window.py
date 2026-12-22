@@ -3,7 +3,7 @@ import sys
 from PySide6.QtCore import QProcess, Qt, QTimer
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QApplication, QWidget, QLabel, QPushButton,
-                               QGridLayout, QFileDialog, QVBoxLayout, QLayout)
+                               QGridLayout, QFileDialog, QMessageBox, QVBoxLayout, QLayout)
 
 
 class Pilot(QWidget):
@@ -49,7 +49,7 @@ class Pilot(QWidget):
         grid.setHorizontalSpacing(14)
         grid.setVerticalSpacing(14)
         for i, (text, cmd, style) in enumerate([
-                ('Install NX Pilot', 'install-module', 'usb'),
+                ('Install / Update NX Pilot', 'install-module', 'usb'),
                 ('Connect to Switch', 'screen', 'wifi')]):
             button = QPushButton(text)
             button.setObjectName(style)
@@ -76,10 +76,11 @@ class Pilot(QWidget):
         tools = QGridLayout(panel)
         tools.setContentsMargins(0,0,0,0)
         for i,(text,cmd) in enumerate([('Install on microSD','install-sd'),
-                ('Import pair.bin','import-pair'),('Console info','info'),('Capture screen','screen')]):
+                ('Import pair.bin','import-pair'),('Console info','info'),('Capture screen','screen'),
+                ('Remove NX Pilot from Switch…','remove-switch')]):
             button = QPushButton(text)
             button.clicked.connect(lambda checked=False, action=cmd: self.start(action))
-            tools.addWidget(button,i//2,i%2)
+            tools.addWidget(button,i//2,i%2,1,2 if cmd == "remove-switch" else 1)
             if cmd == 'import-pair':
                 self.import_button = button
                 button.setEnabled(not key.exists())
@@ -96,7 +97,19 @@ class Pilot(QWidget):
         if self.proc.state() != QProcess.NotRunning:
             return
         args = [cmd]
-        if cmd == 'install-sd':
+        if cmd in ('install-module','remove-switch'):
+            remove = cmd == 'remove-switch'
+            message = ('Remove the module, overlay, Auto Start and NX Pilot settings from the Switch? '
+                       'The computer keeps its key and a private backup.' if remove else
+                       'Install or update the module and overlay? Your pairing and settings are preserved.')
+            message += '\n\nStop NX Pilot in Sysmodules, close the overlay and start DBI → Run MTP responder.'
+            if QMessageBox.question(self, 'Remove NX Pilot' if remove else 'Install / Update NX Pilot',
+                                    message, QMessageBox.Yes | QMessageBox.Cancel,
+                                    QMessageBox.Cancel) != QMessageBox.Yes:
+                return
+            if remove:
+                args.append('--confirm')
+        elif cmd == 'install-sd':
             root = QFileDialog.getExistingDirectory(self,'Choose Switch microSD root')
             if not root:
                 return
@@ -139,6 +152,10 @@ class Pilot(QWidget):
                 self.screen.setPixmap(frame)
                 self.connect_button.setText('Refresh screen')
                 text = 'Connected  ·  Switch screen captured'
+        elif not code and self.cmd == 'remove-switch':
+            self.screen.setFixedHeight(288)
+            self.screen.setPixmap(self.cover)
+            self.connect_button.setText('Connect to Switch')
         elif not code and self.cmd.startswith('install'):
             text = text.splitlines()[-1]
         self.status.setText(text or ('Command failed' if code else 'Done'))

@@ -76,3 +76,72 @@ class DesktopTests(unittest.TestCase):
             for ip in ['192.168.1.8','203.0.113.1','127.0.0.1']]}
         with patch.dict(sys.modules,psutil=ps), patch.object(sys,'platform','win32'):
             self.assertEqual([ip for ip,_ in control.interfaces()],['192.168.1.8'])
+
+
+class MaintenanceTests(unittest.TestCase):
+    def setUp(self):
+        sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'scripts/autotest')]
+        import maintenance as m
+        self.m = m
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.key = Path(tmp.name)/'pair.bin'
+        self.backups = Path(tmp.name)/'backups'
+        self.files = {'/switch/.overlays/ovlSysmodules.ovl':b'other', m.BASE:None,
+                      m.MODULE:b'PFS0'+pair(self.key), m.META:m.stage.META,
+                      m.FLAGS:None,m.BOOT:b'',m.PREFS[0]:b'NX Pilot 1\n'}
+        self.card = Mock()
+        self.card.exists.side_effect = self.files.__contains__
+        self.card.is_dir.side_effect = lambda p: p=='/atmosphere/contents' or (p in self.files and self.files[p] is None)
+        self.card.list.side_effect = lambda path: [p for p in self.files if p.startswith(path+'/')]
+        self.card.lookup.side_effect = lambda p: (p,)
+        self.card.size.side_effect = lambda p: len(self.files[p])
+        self.card.read.side_effect = self.files.__getitem__
+        self.card.op.side_effect = lambda op,p,fmt: self.files.pop(p)
+        self.display = bytes(16)+b'NRO0sdmc:/config/nx-pilot-screen-off.flag 1.0'
+        self.files[m.stage.OVERLAY] = self.display+b'old'
+        self.package = (b'PFS0NX Pilot 1.0',self.display,'1.0')
+
+    def apply(self, fail=False):
+        m = self.m
+        def add(card,p,data=None):
+            if fail and p==m.MODULE and data.endswith(b'new'):
+                raise IOError('transfer error')
+            self.assertNotIn(p,self.files)
+            self.files[p] = data
+        with patch.object(m.stage,'add',add), patch.object(m,'personalize',lambda _,k:b'PFS0'+k+b'new'):
+            m.maintain(self.card,self.key,self.backups,self.package)
+
+    def test_update_then_remove(self):
+        m = self.m
+        old = self.files.copy()
+        self.apply()
+        self.assertEqual(self.files[m.MODULE],old[m.MODULE]+b'new')
+        self.assertEqual(self.files[m.stage.OVERLAY],self.display)
+        self.assertEqual(self.files[m.PREFS[0]],old[m.PREFS[0]])
+        self.assertIn(m.BOOT,self.files)
+        self.assertEqual(next(self.backups.rglob('exefs.nsp')).read_bytes(),old[m.MODULE])
+        self.apply()
+        self.assertEqual(len(list(self.backups.iterdir())),1)
+        m.maintain(self.card,self.key,self.backups)
+        self.assertEqual(self.files,{'/switch/.overlays/ovlSysmodules.ovl':b'other'})
+        self.assertTrue(self.key.exists())
+
+    def test_wrong_pair(self):
+        self.key.write_bytes(b'x'*64)
+        with self.assertRaises(ValueError):
+            self.apply()
+        self.card.op.assert_not_called()
+
+    def test_failed_update_restores_files(self):
+        old = self.files.copy()
+        with self.assertRaises(RuntimeError):
+            self.apply(True)
+        self.assertEqual(self.files,old)
+
+    def test_preserve_unknown_file(self):
+        path = self.m.BASE+'/personal'
+        self.files[path] = b'other'
+        self.m.maintain(self.card,self.key,self.backups)
+        self.assertIn(path,self.files)
+        self.assertIn(self.m.BASE,self.files)

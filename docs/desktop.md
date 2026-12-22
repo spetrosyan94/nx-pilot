@@ -1,18 +1,22 @@
-# NX Pilot Desktop 0.6.2
+# NX Pilot Desktop 0.6.3
 
 [Install in 3 steps](install.md#english) · [Установка в 3 шага](install.md#русский)
 
-The packaged client includes Python, Qt, the USB libraries, an unpaired module template and overlay 0.5.1. No Docker or Python setup is required for end users. Switch hardware validation of this installer is pending. Keep your existing working module 0.3 if you have one.
+The packaged client includes Python, Qt, the USB libraries, an unpaired module template and overlay. All components use VERSION. No Docker or Python setup is required for end users. Removal was tested on hardware. The upgrade was tested against a backup using simulated DBI.
 
 ## First connection
 
 1. Extract the **entire** Windows ZIP and launch nx-pilot.exe, open NX Pilot.app on macOS, or mark NX-Pilot.AppImage executable on Linux. These are development builds without publisher signing or notarization. Linux needs a graphical session and the system libraries for Qt and AppImage.
 2. **Already paired?** Choose **Advanced settings → Import pair.bin** and select the original build/autotest/pair.bin. Skip installation. The desktop client refuses to replace an existing key. Keep your old project and backups.
-3. **New Switch setup** requires Atmosphère and ovlSysmodules in Tesla or Ultrahand. Close competing MTP tools, connect a single Switch, start DBI → Run MTP responder and choose **Install NX Pilot**. Exit DBI after verification. If the OS owns the MTP interface or USB access is denied, use the card option below.
-4. Alternatively, power down the Switch, mount the microSD on the computer and choose **Advanced settings → Install on microSD**. Select the card root. Wait for verification, safely eject, reinsert and start Atmosphère. Both methods install the module and overlay. A different existing overlay stops installation.
+3. **New Switch setup** requires Atmosphère and ovlSysmodules in Tesla or Ultrahand. Close competing MTP tools, connect a single Switch, start DBI → Run MTP responder and choose **Install / Update NX Pilot**. Exit DBI after verification. If the OS owns the MTP interface or USB access is denied, use the card option below.
+4. Alternatively, power down the Switch, mount the microSD on the computer and choose **Advanced settings → Install on microSD**. Select the card root. Wait for verification, safely eject, reinsert and start Atmosphère. The card installer is for fresh installations only. Use DBI for updates.
 5. Enable NX Pilot under **Sysmodules → Dynamic**. Connect both devices to the same trusted LAN. Click **Connect to Switch**. On later launches the app automatically requests a screenshot when a pairing key exists. Discovery uses UDP 6215 and control uses TCP 6215. Check the console screen before sending inputs.
 
 The installer generates a local pair, personalizes an unpaired module in memory and verifies the files after writing. Never share the installed exefs.nsp or ~/.nx-pilot. Keep ~/.nx-pilot/build/autotest/pair.bin backed up privately. A template alone cannot accept commands. No module installation over FTP.
+
+## USB maintenance
+
+Use [the USB instructions](install.md#english). The installer checks the pairing key before replacing an existing Desktop module. An older compressed CLI module may fail this check. Stop and keep the original card and key if it does. The installer verifies a private backup under ~/.nx-pilot/backups before modifying existing files. Never share this folder. If USB is interrupted, power down and restore the matching backup paths on the card before restarting. Keep the matching computer key.
 
 ## CLI and rollback
 
@@ -27,4 +31,4 @@ Run python desktop/package.py on each target OS and python desktop/smoke.py with
 
 ## Publishing
 
-Push a version tag such as `0.6.2` or `v0.6.2` matching the Desktop version and a single `## 0.6.2` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+Push a version tag such as `0.6.3` or `v0.6.3` matching the Desktop version and a single `## 0.6.3` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.

@@ -8,8 +8,7 @@ def notes(tag, repository):
     if not re.fullmatch(r'v?\d+\.\d+(?:\.\d+)?', tag):
         raise ValueError('Expected a version tag')
     version = tag.removeprefix('v')
-    client = Path('desktop/client.py').read_text(encoding='utf8')
-    if f"VERSION = '{version}'" not in client.splitlines():
+    if Path('VERSION').read_text(encoding='utf8').strip() != version:
         raise ValueError('Tag does not match Desktop version')
     changelog = Path('CHANGELOG.md').read_text(encoding='utf8')
     sections = re.split(r'^## ', changelog, flags=re.M)[1:]
