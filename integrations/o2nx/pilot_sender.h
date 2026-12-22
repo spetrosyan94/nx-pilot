@@ -25,9 +25,10 @@ static void pilot_report(void *unused) {
         svcGetInfo(&cpu,InfoType_ThreadTickCount,CUR_THREAD_HANDLE,UINT64_MAX);
         svcGetInfo(&used,InfoType_UsedMemorySize,CUR_PROCESS_HANDLE,0);
         svcGetInfo(&limit,InfoType_TotalMemorySize,CUR_PROCESS_HANDLE,0);
-        uint64_t msg[]={0x314155504eULL,stream_id,++seq,armGetSystemTick(),v.writes,
+        uint64_t msg[]={0x324155504eULL,stream_id,++seq,armGetSystemTick(),v.writes,
             v.frames,v.energy,v.clips,v.gaps,v.late_us,v.drains,v.ticks,v.last,cpu,
-            __atomic_load_n(pilot_frames,__ATOMIC_RELAXED),limit>used?limit-used:0};
+            __atomic_load_n(pilot_frames,__ATOMIC_RELAXED),limit>used?limit-used:0,
+            v.ac_energy};
         bsdSendTo(pilot_fd,msg,sizeof(msg),MSG_DONTWAIT,(struct sockaddr *)&target,sizeof(target));
     }
 }

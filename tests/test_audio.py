@@ -84,3 +84,44 @@ class AudioTests(unittest.TestCase):
             with self.assertRaises(TimeoutError),audio.recording('test',folder,True):
                 raise TimeoutError
             self.assertIn('Unknown',(folder/'audio-summary.json').read_text())
+
+
+class AudioV2Tests(unittest.TestCase):
+    @staticmethod
+    def block(seq, raw=0, ac=0):
+        row=packet(seq,24000*(seq-1),raw)
+        return (0x324155504e,*row[1:],ac)
+
+    def test_wire_and_baseline(self):
+        row=self.block(1)
+        data=audio.PACKET_V2.pack(*row)
+        self.assertEqual(audio.decode(data,42),row)
+        self.assertIsNone(audio.decode(data[:-8],42))
+        self.assertIsNone(audio.decode(audio.PACKET_V2.pack(*packet(1),0),42))
+        self.assertIsNone(audio.measure(packet(1),self.block(2)))
+        self.assertIsNone(audio.measure(row,self.block(2,12,13)))
+
+    def test_levels_and_history(self):
+        from audio_report import summarize
+        start=self.block(1)
+        raw=48000*16384**2
+        for value,state in [(0,'Silent'),(32,'Silent'),(33,'Weak'),(519,'Weak'),(520,'Active')]:
+            result=audio.measure(start,self.block(2,raw,48000*value**2))
+            self.assertEqual(result['state'],state)
+            self.assertEqual(result['speaker'],'unverified')
+            self.assertEqual(result['source'],'ac')
+            self.assertEqual(result['raw_dbfs'],-6)
+        old=audio.measure(packet(1),packet(2,24000,48000*300**2,1))
+        self.assertEqual(old['source'],'legacy')
+        self.assertEqual(old['state'],'Weak')
+        old.pop('source')
+        old['state']='Active'
+        summary=summarize([dict(time=1,**old),dict(time=2,**result)])
+        self.assertEqual(summary['weak_windows'],{'possible gaps':1})
+        self.assertEqual(summary['sources'],{'legacy':1,'ac':1})
+        self.assertEqual(summary['speaker'],'unverified')
+
+    def test_energy_wrap(self):
+        a=self.block(1,2**64-100,2**64-20)
+        b=self.block(2,0,0)
+        self.assertEqual(audio.measure(a,b)['state'],'Silent')

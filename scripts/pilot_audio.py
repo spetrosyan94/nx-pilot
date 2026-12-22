@@ -12,12 +12,15 @@ import sys
 import threading
 from contextlib import contextmanager
 
+from audio_report import pcm_state
 from pilot_ftp import paired_host
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT/'build/autotest/audio.bin'
 REMOTE = '/config/nx-pilot-audio.bin'
 PACKET = struct.Struct('<16Q')
+PACKET_V2 = struct.Struct('<17Q')
+FORMATS = {PACKET.size: (PACKET, 0x314155504e), PACKET_V2.size: (PACKET_V2, 0x324155504e)}
 CLOCK = 19200000
 PORT = 6217
 
@@ -46,15 +49,18 @@ def configure(host, port=None):
 
 
 def decode(data,tag):
-    if len(data)!=PACKET.size:
+    if len(data) not in FORMATS:
         return None
-    row=PACKET.unpack(data)
-    if row[:2]!=(0x314155504e,tag) or not row[2] or row[12]>row[3]:
+    layout,magic=FORMATS[len(data)]
+    row=layout.unpack(data)
+    if row[:2]!=(magic,tag) or not row[2] or row[12]>row[3]:
         return None
     return row
 
 
 def measure(a,b):
+    if a[:2]!=b[:2] or len(a)!=len(b):
+        return None
     ticks=b[3]-a[3]
     if b[2]<=a[2] or ticks<=0:
         return None
@@ -62,18 +68,27 @@ def measure(a,b):
     if power>n*2*(1<<30) or clips>n*2 or n>2048*writes or writes>n:
         return None
     age=(b[3]-b[12])*1000/CLOCK if b[12] else None
-    db=10*math.log10(power/(2*n*32768**2)) if power and n else None
+    corrected=len(b)==17
+    energy=(b[16]-a[16])%(1<<64) if corrected else power
+    if energy>power:
+        return None
+    def level(value):
+        return 10*math.log10(value/(2*n*32768**2)) if value else None
+    db=level(energy)
+    raw=level(power)
     if age is None:
         state='Unknown'
     elif age>=1000:
         state='Stalled'
     elif n:
-        state='Active' if db is not None and db>=-60 else 'Silent'
+        state=pcm_state(db)
     else:
         state='Unknown'
     lost=b[2]-a[2]-1
     risk='unknown' if lost or ticks>CLOCK*1.5 or not n else 'possible gaps' if gaps or drains else 'no gaps detected'
-    return dict(state=state,dbfs=round(db,1) if db is not None else None,
+    return dict(state=state,source='ac' if corrected else 'legacy',speaker='unverified',
+                raw_dbfs=round(raw,1) if raw is not None else None,
+                dbfs=round(db,1) if db is not None else None,
                 last_write_ms=round(age) if age is not None else None,
                 samples=n,clips=clips,gaps=gaps,late_us=late,drains=drains,continuity=risk,
                 seq=b[2],lost=lost,interval_ms=round(1000*ticks/CLOCK),
@@ -110,7 +125,7 @@ def listen(host,seconds,stop=None,output=None):
                 last=now
             if now-last>=2:
                 previous=None
-                report=dict(state='Unknown',reason='no fresh telemetry')
+                report=dict(state='Unknown',speaker='unverified',reason='no fresh telemetry')
                 last=now
             if report:
                 print(json.dumps(dict(time=time.time(),**report)),file=output,flush=True)

@@ -1,6 +1,8 @@
 # Сценарии и журналы NX Pilot
 
-[Desktop 0.6.7](desktop.md) · Для обновления модуля и оверлея используй Install / Update NX Pilot через DBI. Импорт pair.bin нужен при переносе сопряжения с другого клиента. Данные клиента хранятся в ~/.nx-pilot/build.
+[Измерение звука 0.6.8](audio.md) · Проверь, что постоянное смещение даёт Silent в режиме ac, а −41 dBFS даёт Weak. Сравнивай weak_windows, active_windows и queue_drains. Для проверки старого архива используй audio-report.
+
+[Desktop 0.6.8](desktop.md) · Для обновления модуля и оверлея используй Install / Update NX Pilot через DBI. Импорт pair.bin нужен при переносе сопряжения с другого клиента. Данные клиента хранятся в ~/.nx-pilot/build.
 
 [Живой звук O2NX и анализ прерываний](audio.md) · [Результаты измерений](device.md)
 

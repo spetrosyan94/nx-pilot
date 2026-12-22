@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.8
+
+- [Audio analysis](docs/audio.md) now separates weak PCM from stronger signals and reports suspected gaps independently. Speaker output remains unverified.
+- The shared Ounce2NX meter removes per-channel DC offset from each submitted buffer. Only counters are transmitted.
+- Update Desktop first. Existing games and recordings remain readable as legacy data. Rebuild compatible ports with both new headers for corrected levels. No module or overlay update is required.
+
 ## 0.6.7
 
 - Updated the [installation guide](docs/install.md), [native port test procedure](docs/agents.md) and [hardware results](docs/device.md).

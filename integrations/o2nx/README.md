@@ -25,16 +25,21 @@ All times use the 19.2 MHz system counter. Use zero for last_write after stop, p
 
 ## Transport
 
-The flag file `/config/nx-pilot-audio.flag` must contain exactly `NX Pilot 1` plus LF. The 16-byte destination file contains ASCII NPA1, four IPv4 bytes in network order and an eight-byte stream identifier. The ID is for routing diagnostics only. A dedicated thread with a 16 KiB stack sends up to two 128-byte datagrams per second to UDP 6217. The BSD service also requires transfer memory. Missing or invalid settings leave the sender off. The sender has no command protocol.
+The flag file `/config/nx-pilot-audio.flag` must contain exactly `NX Pilot 1` plus LF. The 16-byte destination file contains ASCII NPA1, four IPv4 bytes in network order and an eight-byte stream identifier. The ID is for routing diagnostics only. A dedicated thread with a 16 KiB stack sends up to two 136-byte datagrams per second to UDP 6217. The BSD service also requires transfer memory. Missing or invalid settings leave the sender off. The sender has no command protocol.
 
-Each datagram consists of 16 little-endian uint64 values in this order.
+Use both headers from the same version. Submit 1–2048 stereo frames per call. The meter ignores empty or oversized blocks. Upgrade Desktop before sending v2 packets. The 16-byte configuration file is unchanged.
+
+Each v2 datagram consists of 17 little-endian uint64 values in this order.
 
 | Index | Meaning |
 | --- | --- |
-| 0–3 | Magic 0x314155504e, stream ID, sequence, sender tick |
+| 0–3 | Magic 0x324155504e, stream ID, sequence, sender tick |
 | 4–7 | Accepted buffers, stereo frames, sum of squared samples across both channels, full-scale sample count |
 | 8–11 | Suspected late writes, estimated lateness in microseconds, observed queue drains during writes, meter elapsed ticks |
 | 12–15 | Last write tick, sender thread CPU ticks, game frame counter, bytes remaining in process budget |
+| 16 | Sum of squared deviations from each channel mean, computed per submitted block |
+
+Desktop 0.6.8 also reads 128-byte v1 packets with magic 0x314155504e and no field 16. The receiver uses a fresh baseline when the format changes. Older receivers ignore v2. Both formats describe submitted PCM. Neither measures speaker output.
 
 Counts are cumulative within one process. Differences in energy account for unsigned wraparound. Zero last-write tick indicates no submission seen. Do not expose the port to public networks. The datagrams do not carry PCM, credentials or control messages. They are unauthenticated. The receiver filters the source IP and stream ID. Never derive controller actions from a packet.
 
