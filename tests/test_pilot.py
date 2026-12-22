@@ -6,6 +6,32 @@ from pilot_logs import summary
 
 
 class AutoTest(unittest.TestCase):
+    def test_sleep_guard(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root/'last.log').write_text(
+                'I P27: sleep target 1 before 0 after 1 rc 0\n'
+                'I P27: frame 300 PS 12af tex 3 sampler 7 linear -1/-1 mip -1 blend 0 mask f\n'
+                'I P27: sleep target 0 before 1 after 2 rc ab01\n')
+            result = summary(root)
+            self.assertEqual(result['sleep_guard_readback'],('0','1','0'))
+            self.assertEqual(result['sleep_restore_readback'],('1','2','ab01'))
+            self.assertEqual(result['sampler_filters'],{'-1/-1 mip -1':1})
+
+    def test_fragment_and_resolution_samples(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root/'last.log').write_text(
+                'I P26: assembled 31 evictions 4\n'
+                'I frame pacing: scene size in 600 frames, last 960x540\n'
+                'I P24: display 60 source 1920x1080 output 1280x720\n'
+                'I P24: display 120 source 1920x1080 output 1280x720\n'
+                'I P26: assembled 34 evictions ')
+            result = summary(root)
+            self.assertEqual(result['assembled_evictions'], ('31','4'))
+            self.assertEqual(result['scene_last_samples'], {'960x540':1})
+            self.assertEqual(result['display_samples'], {'1920x1080 output 1280x720':2})
+
     def test_gpu_diagnostics(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

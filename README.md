@@ -1,6 +1,6 @@
 ![NX Pilot • On-device testing](docs/cover.png)
 
-# NX Pilot 0.3
+# NX Pilot 0.4
 
 **Run repeatable tests on a real Nintendo Switch from your Mac.** NX Pilot gives developers and AI agents a command-line interface to launch an installed build, replay controller input, check what appears on screen and collect diagnostic logs after a crash.
 
@@ -8,13 +8,13 @@
 
 **Experimental.** A paired Mac can send controller input in HOME and applications. Use a trusted local network and a console you control. Keep build artifacts private.
 
-## New in 0.3
+## New in 0.4
 
-- **Find a paired Switch after its address changes.** The Mac tries the saved address, authenticated UDP discovery and then cached LAN neighbors. The client verifies the console over TCP before saving its address.
-- **Compare loading failures.** Reports retain details of a failed graphics pool even when a later restore succeeds. New counters show SD waits and adjacent slot allocations when the runtime logs them.
-- **Control the display from the Switch.** The overlay uses English labels. The runner handles HOME waking the panel while a test still owns display control.
+- Choose **USB** (default) or **FTP** in the optional Switch overlay. DBI handles files. The background module keeps its existing permissions.
+- Let an agent [open DBI FTP and check the first screen](docs/testing.md#ftp) from the paired Mac. A calibrated Orbitals cycle can start and stop FTP around each archive. This path is experimental. Use a trusted LAN only.
+- Track identical frames, changed system reports, memory pressure, scene dimensions, sampler filters and application sleep requests in run comparisons.
 
-Discovery is experimental. It requires a 0.3 module and local network connectivity. USB log collection remains available independently. See the [upgrade guide](docs/setup.md#проверка-и-обновление).
+The 0.3 module remains compatible. Update the Mac client and rebuild the overlay for the new selector. See the [upgrade guide](docs/setup.md#проверка-и-обновление).
 
 ## Display preference
 
@@ -28,16 +28,16 @@ Enable **Screen off during tests** in the optional NX Pilot overlay on the Switc
 | --- | --- |
 | [Console module](scripts/autotest/bridge.c) | Sends JPEG frames and system status over Wi-Fi. Emulates controller buttons and sticks. |
 | [Mac client](scripts/autotest/control.py) | Checks the expected screen and application before scripted input. Saves intermediate frames for review. |
-| [USB collector](scripts/pilot_logs.py) | Reads SD logs via DBI MTP, records SHA-256 hashes and summarizes recognized Ounce2NX messages. |
+| [Log collector](scripts/pilot_logs.py) | Reads SD logs via DBI MTP or FTP, records SHA-256 hashes and summarizes recognized Ounce2NX messages. |
 | [Test profiles](profiles) | Describe screen regions, expected transitions and timeouts. Reference images stay on your Mac. |
 
 ## A test run with Orbitals
 
 Once the build is installed and the [test profile is calibrated](docs/orbitals.md), a developer or an AI agent can run `./nx-pilot orbitals` from macOS.
 
-1. **Record a baseline.** NX Pilot reads the current logs over USB through DBI, then returns to HOME.
+1. **Record a baseline.** NX Pilot reads the current logs through DBI, then returns to HOME.
 2. **Replay the test.** The Mac checks screen images over Wi-Fi before sending controller input. The Orbitals profile follows 17 checkpoints through character selection to level loading.
-3. **Capture the failure.** If the application exits and HOME appears, the runner follows 13 checkpoints back to DBI and retrieves the new logs.
+3. **Capture the failure.** If the application exits and HOME appears, the runner follows a calibrated route back to DBI and retrieves the new logs.
 4. **Compare runs.** Check the last confirmed screen and the log hashes to see what changed. An agent can repeat the same scenario after you install the next build.
 
 The runner stops on an unexpected screen, a missing reference or a timeout. The Orbitals test resumes an existing save and may trigger autosave.
@@ -49,7 +49,7 @@ The runner stops on an unexpected screen, a missing reference or a timeout. The 
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-git clone --branch 0.3 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.4 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ```

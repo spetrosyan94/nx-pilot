@@ -63,6 +63,14 @@ class CycleTest(unittest.TestCase):
             c.run(lambda op:(123 if op==1 else 999,self.ok),
                   [dict(self.step,click='P2RIGHT')],self.path/'run',123)
 
+    def test_unchanged_duration_only_for_game(self):
+        frames = iter([(o.GAME,self.ok),(o.GAME,self.ok),(o.GAME,self.bad),(0,self.bad)])
+        dest = self.path/'watch'
+        with patch.object(o.time,'sleep'), patch.object(o.time,'monotonic',side_effect=[0,1,1,4,4,6,6,7]):
+            o.monitor(lambda op: next(frames),dest)
+        rows = [json.loads(line) for line in (dest/'samples.jsonl').read_text().splitlines()]
+        self.assertEqual([row.get('unchanged_seconds') for row in rows],[0,3,0,None])
+
     def test_exit_and_timeout(self):
         o.monitor(lambda op:(0,self.ok),self.path/'end',0)
         with self.assertRaises(TimeoutError):
@@ -99,10 +107,15 @@ class CycleTest(unittest.TestCase):
         self.assertEqual(stats['svc_break'],('sdk+0x1','sdk+0x2'))
         baseline = {'files':{o.LOG:'old'},'results':{'orbitals/last.log':{}}}
         files = {o.LOG:'new',o.LOG.replace('last.log','prev.log'):'old'}
+        old = '/atmosphere/fatal_reports/old.log'
+        new = '/atmosphere/crash_reports/new.log'
+        baseline['files'][old] = 'unchanged'
+        files.update({old:'unchanged', new:'fresh', '/atmosphere/fatal_reports/dumps/file.bin':'dump'})
         after = {'files':files,'results':{'orbitals/last.log':stats}}
         with patch('builtins.print'):
             self.assertEqual(o.report(self.path,self.path,baseline,after),2)
             result=json.loads((self.path/'result.json').read_text())
+            self.assertEqual(result['changed_system_reports'],[new])
             self.assertTrue(result['previous_matches'])
             self.assertFalse(result['new_dump'])
             self.assertEqual(result['comparison']['failed_cpu_maps'],[None,1])

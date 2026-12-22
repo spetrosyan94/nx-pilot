@@ -1,4 +1,5 @@
 """One bounded Orbitals test. Never confirm a system error or force-close a running game."""
+import argparse
 import json
 from pathlib import Path
 import subprocess
@@ -12,23 +13,86 @@ GAME = 0x010056b12a2c6000
 LOG = '/switch/ounce2nx/games/orbitals/logs/last.log'
 
 
-def plan(name):
+def plan(name,usb=True):
     profile = json.loads(Path('profiles',name+'.json').read_text())
     if int(profile['game'],16)!=GAME:
         raise ValueError('wrong target for Orbitals')
-    c.prepare(profile['steps'],GAME)
+    if usb:
+        c.prepare(profile['steps'],GAME)
     return profile['steps']
+
+
+def transfer_steps(launch,back):
+    # Use the calibrated DBI menu anchors. Only the running server needs
+    # a new local reference. Do not assume an MTP screen is FTP.
+    ftp = next(i for i,x in enumerate(back) if x['match'].endswith('/dbi-ftp.jpg'))
+    active = dict(launch[0],box=[5,3,155,32],tolerance=2,match='build/autotest/refs/ftp-active.jpg')
+    selected = dict(back[ftp],click='HOME')
+    start = [active,selected,*launch[2:]]
+    end = [*back[:ftp],dict(back[ftp],click='A',delay=2),dict(active,click=None)]
+    end[-1].pop('click')
+    return start,end
+
+
+def open_ftp(call,folder,steps,allow_active=True):
+    """Only enter from a known screen. Never learn a reference from an unknown prompt."""
+    route = steps[:-1]
+    candidates = [0] + [i for i,x in enumerate(route) if x['match'].endswith(
+        ('/dbi-first.jpg','/dbi-ftp.jpg'))]
+    if allow_active:
+        candidates.append(len(route))
+    ready = c.prepare(steps if allow_active else route,GAME)
+    title,data = call(1)
+    shot = c.decode(data)
+    matches = []
+    for i in candidates:
+        step,expected,ref,box = ready[i]
+        if expected == title and c.distance(shot.crop(box),ref) <= step['tolerance']:
+            matches.append(i)
+    if len(matches)!=1:
+        raise RuntimeError('Need calibrated HOME, first DBI item or FTP selection. Inspect screen.')
+    index = matches[0]
+    if index < len(route):
+        c.run(call,route[index:],folder/'open-ftp',GAME)
+    if allow_active:
+        c.run(call,[steps[-1]],folder/'verify-ftp',GAME)
+    else:
+        title,data = call(1)
+        c.decode(data)
+        path = folder/'check-ftp.jpg'
+        path.write_bytes(data)
+        print('Review DBI screen and port before calibration:',path,flush=True)
+        if title != ready[-1][1]:
+            raise RuntimeError('Application changed during FTP setup')
+
+
+def stop_ftp(call,folder,back,name='stop-ftp'):
+    idle = dict(back[-2])
+    idle.pop('click')
+    c.run(call,[dict(back[-1],click='B'),idle],folder/name,GAME)
+
+
+def check_transfer(before,port):
+    expected = 'ftp' if port else 'usb'
+    if before.get('transfer','usb') != expected:
+        raise RuntimeError('Check File transfer in NX Pilot and the selected DBI mode')
 
 
 def monitor(call,folder,seconds=600):
     folder.mkdir()
     start = time.monotonic()
+    previous = None
     until = start+seconds
     while True:
         title,data = call(1)
         c.decode(data)
         (folder/f'{time.time_ns()}-{title:016x}.jpg').write_bytes(data)
         record = dict(elapsed=round(time.monotonic()-start,2),title=f'{title:016x}')
+        if title == GAME:
+            if data != previous:
+                unchanged_since = record['elapsed']
+            record['unchanged_seconds'] = round(record['elapsed'] - unchanged_since, 2)
+            previous = data
         with (folder/'samples.jsonl').open('a') as stream:
             print(json.dumps(record),file=stream)
         if title==0:
@@ -40,12 +104,13 @@ def monitor(call,folder,seconds=600):
         time.sleep(2)
 
 
-def pull():
-    owner = subprocess.check_output(['ioreg','-r','-n','DBI MTP','-l','-w0'],text=True)
+def pull(ftp_port=None):
+    owner = '' if ftp_port else subprocess.check_output(['ioreg','-r','-n','DBI MTP','-l','-w0'],text=True)
     if any('UsbExclusiveOwner' in line and 'Android File Tra' in line for line in owner.splitlines()):
         subprocess.run(['osascript','-e','tell application "Android File Transfer" to quit'],check=True)
         time.sleep(1)
-    proc = subprocess.run(['./nx-pilot','pull','--game','orbitals','--wait','20'],
+    transport = ['--ftp-port',str(ftp_port)] if ftp_port else []
+    proc = subprocess.run(['./nx-pilot','pull','--game','orbitals','--wait','20',*transport],
                           text=True,stdout=subprocess.PIPE,check=True)
     root = Path(proc.stdout.splitlines()[0].rsplit(' ',2)[0])
     data = json.loads((root/'summary.json').read_text())
@@ -53,9 +118,16 @@ def pull():
     return root,data
 
 
-def collect(call,folder,back,before):
+def collect(call,folder,back,before,ftp_port=None):
     c.run(call,back,folder/'return',GAME)
-    root,after = pull()
+    if ftp_port:
+        try:
+            root,after = pull(ftp_port)
+        finally:
+            # Never press B against a changed screen.
+            stop_ftp(call,folder,back)
+    else:
+        root,after = pull()
     return report(folder,root,before,after)
 
 
@@ -69,12 +141,19 @@ def report(folder,root,before,after):
                    previous_matches=after['files'].get(LOG.replace('last.log','prev.log'))==before['files'][LOG],
                    new_dump=bool(stats['capture_complete'] and after['files'].get(dump)
                                  and after['files'][dump]!=before['files'].get(dump)))
+    # A system report is evidence to inspect, not a game crash verdict.
+    outcome['changed_system_reports'] = sorted(
+        name for name,digest in after['files'].items()
+        if name.startswith(('/atmosphere/crash_reports/','/atmosphere/fatal_reports/'))
+        and name.endswith('.log') and before['files'].get(name) != digest)
     previous = before['results']['orbitals/last.log']
     fields = ('least_free_MiB','zram_net_saved_MiB','zram_failed_stores','zram_fast_refaults_5s',
               'placement_full_growth_fast_sparse_queueKiB','raw_saved_restored','compute_moved_keys',
               'pool_free_KiB_initial_restored','early_raw_rejected_zero_age_cold','state_cooldown_shortened',
               'logical_peak_MiB','scene_translations','fragment_counts',
               'maps_waited_then_succeeded','failed_cpu_maps','failed_gpu_maps','spills_returns_errors',
+              'sleep_guard_readback','sleep_restore_readback','sampler_filters',
+              'assembled_evictions','scene_last_samples','display_samples',
               'sd_slots','staging_floor_reuse','gpu_pending_yields','display_source_output',
               'stop_reason','gpu_16m_failures','pool_ms_restored_admitted_stop_rc','failed_restore','sd_pieces_pauses_max_read_wait_us',
               'pool_failure','map_failure','failed_wait','crash_pc_far','svc_break','clocks_MHz','capture_complete')
@@ -85,7 +164,11 @@ def report(folder,root,before,after):
     if samples.exists():
         records = samples.read_text().splitlines()
         if records:
-            outcome.update(samples=len(records),elapsed_seconds=json.loads(records[-1])['elapsed'])
+            rows = [json.loads(line) for line in records]
+            outcome.update(samples=len(rows),elapsed_seconds=rows[-1]['elapsed'],
+                           longest_unchanged_seconds=max(
+                               (row['unchanged_seconds'] for row in rows if 'unchanged_seconds' in row),
+                               default=None))
     (folder/'result.json').write_text(json.dumps(outcome,indent=2))
     print(outcome)
     if not outcome['previous_matches']:
@@ -94,7 +177,22 @@ def report(folder,root,before,after):
 
 
 def main():
-    launch,back = plan('orbitals'),plan('return-dbi')
+    parser = argparse.ArgumentParser()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--ftp-port',type=int)
+    mode.add_argument('--open-ftp',action='store_true')
+    mode.add_argument('--close-ftp',action='store_true')
+    args = parser.parse_args()
+    port = args.ftp_port
+    if port is not None and not 1 <= port <= 65535:
+        parser.error('invalid FTP port')
+    usb = not (port or args.open_ftp or args.close_ftp)
+    launch,back = plan('orbitals',usb),plan('return-dbi',usb)
+    if not usb:
+        launch,back = transfer_steps(launch,back)
+        if port:
+            c.prepare(launch,GAME)
+            c.prepare(back,GAME)
     key = (c.BASE/'pair.bin').read_bytes()
     ip = str(c.discover(key))
     def call(*cmd):
@@ -110,17 +208,32 @@ def main():
     folder = c.BASE/'cycles'/str(time.time_ns())
     folder.mkdir(parents=True)
     print(folder,flush=True)
-    baseline,before = pull()
-    (folder/'baseline.txt').write_text(str(baseline))
-    if LOG not in before['files']:
-        raise RuntimeError('no baseline')
     try:
+        if args.open_ftp:
+            open_ftp(call,folder,back,allow_active=False)
+            return 0
+        if args.close_ftp:
+            stop_ftp(call,folder,back)
+            return 0
+        if port:
+            open_ftp(call,folder,back)
+        try:
+            baseline,before = pull(port)
+            (folder/'baseline.txt').write_text(str(baseline))
+            check_transfer(before,port)
+            if LOG not in before['files']:
+                raise RuntimeError('no baseline')
+        finally:
+            if port:
+                stop_ftp(call,folder,back,'baseline-stop')
+        if port:
+            launch = launch[1:]
         screen_off = before.get('screen_off',False)
         print('Screen off requested:',screen_off,flush=True)
         with c.screen_session(call,screen_off) as control:
             c.run(control,launch,folder/'launch',GAME)
-            monitor(control,folder/'watch')
-            return collect(control,folder,back,before)
+            monitor(control,folder/'watch',seconds=900)
+            return collect(control,folder,back,before,port)
     finally:
         try:
             call(3)
@@ -129,6 +242,4 @@ def main():
 
 
 if __name__=='__main__':
-    if len(sys.argv)!=1:
-        raise SystemExit('usage: ./nx-pilot orbitals')
     sys.exit(main())

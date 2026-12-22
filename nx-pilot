@@ -3,10 +3,10 @@ set -eu
 cd "$(dirname "$0")"
 umask 077
 case "${1:-}" in
-    --version) echo "NX Pilot 0.3"; exit 0 ;;
+    --version) echo "NX Pilot 0.4"; exit 0 ;;
     --help|-h|"")
         cat <<'HELP'
-NX Pilot 0.3
+NX Pilot 0.4
   ./nx-pilot setup                 Prepare the Mac and build a paired module
   ./nx-pilot status                Check USB and DBI MTP
   ./nx-pilot install-module        Install via DBI and verify by reading back
@@ -15,8 +15,10 @@ NX Pilot 0.3
   ./nx-pilot find | info | screen  Locate the paired Switch or inspect it
   ./nx-pilot watch --seconds 30    Capture a sequence without input
   ./nx-pilot run --plan FILE       Replay a calibrated local plan
-  ./nx-pilot orbitals              Run the calibrated Orbitals test cycle
-  ./nx-pilot pull [--game NAME]    Archive logs from DBI
+  ./nx-pilot orbitals [--ftp-port PORT]  Run the calibrated Orbitals test cycle
+  ./nx-pilot ftp-open              Open DBI FTP for agent calibration on a trusted LAN
+  ./nx-pilot ftp-close             Stop FTP on a verified DBI screen
+  ./nx-pilot pull [--game NAME] [--ftp-port PORT]  Archive logs from DBI
   ./nx-pilot detach                Disconnect the virtual controller
 See docs/setup.md and docs/testing.md for prerequisites and input commands.
 HELP
@@ -43,6 +45,9 @@ if [ ! -x .venv/bin/python ]; then
     exit 1
 fi
 case "${1:-}" in
+    ftp-open|ftp-close)
+        [ "$#" = 1 ] || exit 2
+        exec .venv/bin/python scripts/autotest/orbitals.py --"${1#ftp-}"-ftp ;;
     orbitals) shift; exec .venv/bin/python scripts/autotest/orbitals.py "$@" ;;
     install-display) bash scripts/display/build.sh; exec .venv/bin/python -I scripts/autotest/stage_module.py --display ;;
     install-module) exec .venv/bin/python -I scripts/autotest/stage_module.py ;;

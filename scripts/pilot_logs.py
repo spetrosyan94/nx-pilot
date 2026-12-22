@@ -1,5 +1,6 @@
-"""Switch hardware test runner. Archive USB reads separately from control."""
+"""Switch hardware test runner. Archive DBI reads separately from control."""
 import argparse
+import ftplib
 import collections
 import contextlib
 import datetime
@@ -54,6 +55,15 @@ def summary(folder, filename="last.log"):
         "placement_full_growth_fast_sparse_queueKiB": last(r"P17: full (\d+) grow_fail (\d+) fast_place (\d+) sparse_pick (\d+) queued_KiB (\d+)"),
         "pool_free_KiB_initial_restored": last(r"P21: pool free_KiB (\d+) initial_pages (\d+) restored (\d+)"),
         "early_raw_rejected_zero_age_cold": last(r"P21: early_raw (\d+) rejected (\d+) zero_wait (\d+) age (\d+) cold (\d+)"),
+        "sleep_guard_readback": last(r"^I P27: sleep target 1 before (\d+) after (\d+) rc ([0-9a-fA-F]+)\r?$"),
+        "sleep_restore_readback": last(r"^I P27: sleep target 0 before (\d+) after (\d+) rc ([0-9a-fA-F]+)\r?$"),
+        "sampler_filters": dict(collections.Counter(re.findall(
+            r"^I P27: frame \d+ PS [a-f0-9]+ tex \d+ sampler \d+ linear (-?\d+/-?\d+ mip -?\d+) blend ",log,re.M))),
+        "assembled_evictions": last(r"^I P26: assembled (\d+) evictions (\d+)\r?$"),
+        "scene_last_samples": dict(collections.Counter(re.findall(
+            r"^I frame pacing: scene size [^\n]*, last (\d+x\d+)\r?$", log, re.M))),
+        "display_samples": dict(collections.Counter(re.findall(
+            r"^I P24: display \d+ source (\d+x\d+ output \d+x\d+)\r?$", log, re.M))),
         "gpu_pending_yields": last(r"^I P25: GPU pending yields (\d+)\s*$"),
         "display_source_output": last(r"^I P24: display \d+ source (\d+x\d+) output (\d+x\d+)\s*$"),
         "stop_reason": last(r"^I game stopped: ([^\n(]+?) \(code "),
@@ -86,6 +96,15 @@ def display_preference(c):
     flag='/config/nx-pilot-screen-off.flag'
     marker=b'NX Pilot 1\n'
     return c.size(flag)==len(marker) and c.read(flag)==marker
+
+
+def transfer_preference(c):
+    path = '/config/nx-pilot-ftp.flag'
+    if not c.exists(path):
+        return 'usb'
+    if c.size(path)==len(b'NX Pilot 1\n') and c.read(path)==b'NX Pilot 1\n':
+        return 'ftp'
+    return 'invalid'
 
 
 def archive(c, game=None):
@@ -122,13 +141,13 @@ def archive(c, game=None):
                 stats['archive']=root.name
                 results[name+'/'+log]=stats
     screen_off = display_preference(c)
-    data=json.dumps(dict(files=manifest,results=results,screen_off=screen_off),indent=2)
+    data=json.dumps(dict(files=manifest,results=results,screen_off=screen_off,transfer=transfer_preference(c)),indent=2)
     (root/'summary.json').write_text(data)
     print(root,len(manifest),'files')
     print(json.dumps(results,indent=2))
 
 
-def usb(args):
+def transfer(args):
     from o2n_dbi import DbiCard
     import o2n_card
     class Session(DbiCard):
@@ -144,18 +163,25 @@ def usb(args):
     end = time.monotonic() + args.wait
     while True:
         try:
-            card = Session()
+            if args.ftp_port is not None:
+                from pilot_ftp import FtpLogs
+                card = FtpLogs(args.ftp_port)
+            else:
+                card = Session()
             break
-        except o2n_card.CardError:
+        except (o2n_card.CardError, ConnectionRefusedError):
             if time.monotonic() >= end:
                 raise
             time.sleep(2)
     with contextlib.closing(card) as c:
+        if args.ftp_port is not None and args.action!='status' and transfer_preference(c)!='ftp':
+            raise ValueError('Select FTP in the NX Pilot overlay before reading logs')
         if args.action=='pull':
             archive(c,args.game)
         elif args.action=='games':
             print(*[n for n in c.list(GAMES) if valid(n) and c.is_dir(GAMES+'/'+n)],sep='\n')
         else:
+            print('File transfer:',transfer_preference(c))
             print('DBI SD connected, NX Pilot present:',c.exists('/atmosphere/contents/4300000053544553/exefs.nsp'))
 
 
@@ -166,6 +192,7 @@ def main():
         p = sub.add_parser(name)
         p.add_argument('--wait', type=int, default=0)
         p.add_argument('--game')
+        p.add_argument('--ftp-port',type=int)
     sub.add_parser('compare').add_argument('runs', nargs='+',type=Path)
     args = parser.parse_args()
     if args.action == 'compare':
@@ -174,8 +201,8 @@ def main():
     else:
         from o2n_card import CardError
         try:
-            usb(args)
-        except (CardError, ValueError) as exc:
+            transfer(args)
+        except (CardError, ValueError, RuntimeError, ftplib.Error, OSError, EOFError) as exc:
             parser.exit(1, str(exc)+'\n')
 
 

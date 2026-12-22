@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4
+
+- Added **File transfer** to the English overlay. USB is the default. FTP is opt-in and requires the Mac client to request it explicitly.
+- Added agent-assisted first use with `ftp-open` and `ftp-close`, optional DBI FTP log collection and a calibrated FTP route for Orbitals. The runner checks the application and matched frames before input. See [first use and recovery](docs/testing.md#ftp).
+- Improved recognition of animated menus. Extended observation to 900 seconds and recorded identical-frame intervals and changed system reports separately.
+- Added comparisons for GPU and CPU mapping failures, memory reuse, scene and output dimensions, sleep state and sampler filters when the runtime reports them.
+
+**Upgrade** — Keep the paired 0.3 module, keys and references. Update the client and rebuild the optional overlay. USB works without the overlay. The module needs no additional SD access.
+
+**Validation** — Host tests and overlay build passed. The FTP transport and its first-run route still need a complete console test. DBI may expose SD contents without authentication. Use a trusted network and verify shutdown.
+
 ## 0.3
 
 - Added authenticated UDP discovery on port 6215 for paired consoles. The client verifies replies over TCP and retains the saved address and ARP fallback for 0.2 modules.

@@ -5,9 +5,10 @@
 #include <cerrno>
 
 namespace {
-constexpr char file[] = "sdmc:/config/nx-pilot-screen-off.flag";
+constexpr char transfer[] = "sdmc:/config/nx-pilot-ftp.flag";
+constexpr char screen[] = "sdmc:/config/nx-pilot-screen-off.flag";
 constexpr char signature[] = "NX Pilot 1\n";
-int setting() {
+int setting(const char *file = screen) {
     int value = -1;
     tsl::hlp::doWithSDCardHandle([&] {
         FILE *f = fopen(file, "rb");
@@ -22,8 +23,8 @@ int setting() {
     });
     return value;
 }
-bool save(bool enabled) {
-    const int prior = setting();
+bool save(bool enabled, const char *file = screen) {
+    const int prior = setting(file);
     if (prior < 0 || prior == int(enabled)) return prior == int(enabled);
     bool ok = false;
     tsl::hlp::doWithSDCardHandle([&] {
@@ -37,13 +38,13 @@ bool save(bool enabled) {
         ok = fclose(f) == 0 && written;
         if (!ok) remove(file);
     });
-    return ok && setting() == int(enabled);
+    return ok && setting(file) == int(enabled);
 }
 }
 class ScreenGui : public tsl::Gui {
 public:
     tsl::elm::Element* createUI() override {
-        auto frame = new tsl::elm::OverlayFrame("NX Pilot", "Display");
+        auto frame = new tsl::elm::OverlayFrame("NX Pilot", "Test settings");
         auto list = new tsl::elm::List();
         int state = setting();
         if (state >= 0) {
@@ -57,6 +58,21 @@ public:
             list->addItem(option);
             list->addItem(note);
         } else list->addItem(new tsl::elm::ListItem("Check SD card settings"));
+        const int ftp = setting(transfer);
+        if (ftp >= 0) {
+            auto mode = new tsl::elm::ToggleListItem("File transfer", ftp == 1, "FTP", "USB");
+            auto hint = new tsl::elm::ListItem(ftp ? "Pilot opens DBI FTP on trusted LAN" : "Start MTP in DBI");
+            mode->setStateChangedListener([mode,hint](bool useFtp) {
+                if (!save(useFtp, transfer)) {
+                    mode->setState(setting(transfer) == 1);
+                    hint->setText("SD card write failed");
+                    return;
+                }
+                hint->setText(useFtp ? "Pilot opens DBI FTP on trusted LAN" : "Start MTP in DBI");
+            });
+            list->addItem(mode);
+            list->addItem(hint);
+        } else list->addItem(new tsl::elm::ListItem("Check transfer settings on SD"));
         frame->setContent(list);
         return frame;
     }

@@ -1,13 +1,13 @@
 # Установка NX Pilot
 
-## Первая установка 0.3
+## Первая установка 0.4
 
 Проверено на macOS с Python 3.14. Нужны Git, Python 3.11 или новее с venv, запущенный Docker и доступ к сети для загрузки зависимостей. На консоли должны быть Atmosphère, DBI и ovlSysmodules по пути `/switch/.overlays/ovlSysmodules.ovl`. На штатной системе без этих компонентов модуль не запустится.
 
 На Mac открой Терминал и выполни команды. Если уже скачал архив исходников, распакуй его, перейди в каталог с файлом nx-pilot и начни с setup.
 
 ```sh
-git clone --branch 0.3 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.4 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ./nx-pilot --version
@@ -28,6 +28,10 @@ cd nx-pilot
 Модуль лежит в /atmosphere/contents/4300000053544553. Файл exefs.nsp загружает Atmosphère. Устанавливать его через меню установки игр DBI не нужно. Отключи старый Orbitals Test, чтобы два виртуальных контроллера не мешали друг другу.
 
 ## Проверка и обновление
+
+При переходе с 0.3 на 0.4 сохрани ключ и эталоны. В чистой копии выполни `git fetch origin tag 0.4` и `git switch --detach 0.4`. Установленный фоновый модуль 0.3 совместим. Для нового переключателя закрой оверлей, сохрани его прежний файл на Mac, перемести его из /switch/.overlays и выполни `./nx-pilot install-display` через DBI MTP. Установщик не заменяет существующий файл. Для отката верни USB в File transfer и восстанови старый оверлей.
+
+В меню **File transfer** выбери USB или FTP. Настройка экрана независима. Оверлей хранит выбор FTP в /config/nx-pilot-ftp.flag. Отсутствие файла означает USB. Переключатель сам не запускает сервер. [Первый запуск через агента](testing.md#ftp).
 
 При первом запуске status может показать `NX Pilot present: False`. Это означает, что карта доступна и модуль ещё не установлен. После install-module ожидаются две строки Verified. Заверши MTP кнопкой B, запусти модуль через Sysmodules и вернись в HOME.
 

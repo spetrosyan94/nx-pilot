@@ -11,7 +11,7 @@
 
 ## Running a test
 
-- For Orbitals read docs/orbitals.md. Confirm USB, the MTP screen, menu language and local references. The cycle resumes the existing save and may trigger autosave. Do not run on another user's profile.
+- For Orbitals read docs/orbitals.md. Confirm the selected file transport, menu language and local references. For FTP, follow docs/testing.md#ftp on a trusted LAN. Handle initial DBI navigation with ftp-open, inspect the captured frame and verify the displayed port via status before saving a reference. Check that FTP stops afterward. Never substitute an arbitrary frame for a missing reference. The cycle resumes the existing save and may trigger autosave. Do not run on another user's profile.
 - Compare the previous archive with the new one. Require changed last.log and verify that prev.log matches the baseline before attributing a crash to a specific run. Check dump hash, capture time and screen separately.
 - Report the last confirmed step, first failure, application ID, time interval, and archive location locally. Keep private paths and identifiers out of public documentation. Distinguish controller success, UI progress and game success.
 - After each meaningful test update docs/device.md with measured results and limitations. Record hypotheses separately. Keep unsuccessful cases that prevent repeat mistakes.
