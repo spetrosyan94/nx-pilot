@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.7
+
+- Updated the [installation guide](docs/install.md), [native port test procedure](docs/agents.md) and [hardware results](docs/device.md).
+- Documented pairing locations, DBI navigation, log comparison and release checks for agents. No console update required for users of 0.6.6.
+
 ## 0.6.6
 
 - Fixed the duplicate version in Sysmodules. The module name is **NX Pilot** and the version appears separately. Use **Install / Update NX Pilot** via DBI to refresh the existing entry without removing settings or pairing.

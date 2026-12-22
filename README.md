@@ -1,12 +1,18 @@
 ![NX Pilot • On-device testing](docs/cover.png)
 
-# NX Pilot 0.6.6
+# NX Pilot 0.6.7
 
-**Desktop preview** · [Install in 3 steps](docs/install.md#english) · [Установка в 3 шага](docs/install.md#русский) · macOS / Windows / Linux
+NX Pilot runs tests on a Nintendo Switch with Atmosphère. The desktop app installs the module and overlay through DBI and displays the Switch screen. The CLI sends controller input, captures frames and collects logs. Compatible Ounce2NX builds can also report audio and memory metrics.
 
-**Test on a real Nintendo Switch from your computer.** Replay controller input, watch the screen, see whether the game is producing sound and collect logs and frame dumps after a run. Developers and AI agents use the same CLI.
+[Download for macOS, Windows or Linux](https://github.com/spetrosyan94/nx-pilot/releases/latest) · [Install](docs/install.md#english) · [Установка](docs/install.md#русский) · [Agent instructions](AGENTS.md) · [Проверка порта](docs/agents.md) · [Changelog](CHANGELOG.md)
 
-[Get started](docs/install.md#english) · [Установка](docs/install.md#русский) · [Сценарии](docs/testing.md) · [Проверки на консоли](docs/device.md) · [Для ИИ-агентов](AGENTS.md) · [Changelog](CHANGELOG.md)
+## Desktop
+
+- **Install / Update NX Pilot** writes the module and overlay over USB and reads them back. Updates preserve the existing pairing and settings.
+- **Show Switch screen** starts a two-second preview over Wi-Fi. **Hide Switch screen** stops it. Use the CLI to save images.
+- **Advanced settings** contains fresh microSD installation, key import, console information and removal. [Backup and recovery](docs/desktop.md#usb-maintenance).
+
+The command examples below use the source checkout. To use the installed app and its pairing, replace `./nx-pilot` with the [packaged executable](docs/agents.md#выбрать-клиент).
 
 ## Choose a connection
 
@@ -15,7 +21,7 @@
 | Download game logs and crash reports | ✓ | ✓ FTP |
 | Download existing frame dumps from game log folders | ✓ | ✓ FTP |
 | Install or update the settings overlay | ✓ | ✓ FTP |
-| Register the Mac for audio analysis | ✓ | ✓ FTP |
+| Register the computer for audio analysis | ✓ | ✓ FTP |
 | Install the paired background module | ✓ | — |
 | View the screen and send controller input | — | ✓ NX Pilot |
 | Monitor sound, FPS and free memory in a compatible Ounce2NX build | — | ✓ UDP |
@@ -27,7 +33,7 @@
 | Setting | When it takes effect |
 | --- | --- |
 | **Screen off in tests** | At the start of the next automated test. The runner restores the display when it finishes. |
-| **Transfer** | Choose USB or FTP for DBI. The switch does not start a server. Use the matching Mac command. |
+| **Transfer** | Choose USB or FTP for DBI. The switch does not start a server. Use the matching client command. |
 | **Audio analysis** | At the next launch of a [compatible build](integrations/o2nx/README.md). Off by default. |
 
 ### Is the game producing sound?
@@ -50,23 +56,23 @@ Close the FTP server with `./nx-pilot ftp-close` after the transfer. The archive
 | Component | Purpose |
 | --- | --- |
 | [Console module](scripts/autotest/bridge.c) | Sends JPEG frames and system status over Wi-Fi. Emulates controller buttons and sticks. |
-| [Mac client](scripts/autotest/control.py) | Checks the expected screen and application before scripted input. Saves intermediate frames for review. |
+| [CLI](scripts/autotest/control.py) | Checks the expected screen and application before scripted input. Saves intermediate frames for review. |
 | [Audio receiver](scripts/pilot_audio.py) | Reports Active, Silent, Stalled or Unknown. Review suspected interruptions with `audio-report`. |
 | [Log collector](scripts/pilot_logs.py) | Reads SD logs via DBI MTP or FTP, records SHA-256 hashes and summarizes recognized Ounce2NX messages. |
-| [Test profiles](profiles) | Describe screen regions, expected transitions and timeouts. Reference images stay on your Mac. |
+| [Test profiles](profiles) | Describe screen regions, expected transitions and timeouts. Reference images stay on your computer. |
 
 ## A test run with Orbitals
 
 Once the build is installed and the [test profile is calibrated](docs/orbitals.md), a developer or an AI agent can run `./nx-pilot orbitals` from macOS.
 
 1. **Record a baseline.** NX Pilot reads the current logs through DBI, then returns to HOME.
-2. **Replay the test.** The Mac checks screen images over Wi-Fi before sending controller input. The Orbitals profile follows 17 checkpoints through character selection to level loading.
+2. **Replay the test.** The Mac checks screen images over Wi-Fi before sending controller input. The Orbitals profile follows the configured checkpoints through character selection to level loading.
 3. **Capture the failure.** If the application exits and HOME appears, the runner follows a calibrated route back to DBI and retrieves the new logs.
 4. **Compare runs.** Check the last confirmed screen and the log hashes to see what changed. An agent can repeat the same scenario after you install the next build.
 
 The runner stops on an unexpected screen, a missing reference or a timeout. The Orbitals test resumes an existing save and may trigger autosave.
 
-**[Verified on one console](docs/device.md)** — NX Pilot reached the loading screen and collected logs automatically after the game exited. Gameplay remains unverified.
+[Hardware tests](docs/device.md) record the last confirmed screen for each run. A loading screen or cutscene alone does not establish playable gameplay.
 
 ## Build from source
 
@@ -75,7 +81,7 @@ For the graphical installer, see [Desktop](docs/desktop.md). The commands below 
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-git clone --branch 0.6.6 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.6.7 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ```

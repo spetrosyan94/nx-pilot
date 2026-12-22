@@ -29,3 +29,19 @@ Read docs/audio.md. Respect the separate overlay preference. The Orbitals runner
 For each release check the CLI version, README, setup instructions, changelog, testing guide, device notes and affected scenario guides. Distinguish client, overlay and module versions. Document migration and rollback. Check the GitHub About text against shipped features. When publishing is authorized, push the reviewed commit and annotated tag together and verify the remote tag resolves to that commit.
 
 Run `.venv/bin/python -m unittest discover -s tests`, validate profiles and inspect `git diff --cached --stat`. Keep third-party notices. Publish only reviewed source, original art and documentation. Never build a release containing pairing data.
+
+## Desktop and native port tests
+
+Read [the agent runbook](docs/agents.md) first. Use the paired Desktop binary when the existing key is under ~/.nx-pilot. The source launcher has separate state. Check the application and current JPEG before input. When authorized and DBI is already open, start MTP from a verified selection, check the responder screen and close the session you opened. Do not ask the operator to repeat a step the paired client can perform. Ask for physical help only when the necessary control path is unavailable.
+
+Keep a baseline and change one factor per run. Record the exact build, route, last confirmed milestone, first failure and rollback. Distinguish a cutscene from responsive gameplay. Keep device-specific evidence private.
+
+## Required release for every NX Pilot change
+
+The repository owner authorizes publication of reviewed NX Pilot changes to this repository. Finish every change, including documentation changes, with the following steps.
+
+1. Update VERSION, the matching CHANGELOG.md section and affected guides. Use one version for Desktop, module and overlay. Keep the Sysmodules name exactly NX Pilot and store the version separately. Never move a published tag.
+2. Run the unit suite and desktop/check_preview.py, validate profiles and inspect the staged diff. Test the package with desktop/smoke.py. State which checks used hardware.
+3. Push the reviewed main commit and an annotated version tag together. Verify the remote tag resolves to that commit. Follow the tag run of Desktop packages through publication.
+4. Check the GitHub Release body against CHANGELOG.md. Verify NX-Pilot-Mac.zip, NX-Pilot-Windows.zip, NX-Pilot.AppImage and SHA256SUMS. Confirm each digest. A tag or Actions artifact alone leaves the release incomplete.
+5. Retry infrastructure failures for the same commit. For a code fix publish a new version and document the failed attempt. Never attach files from another commit. Report any missing package and the failed check.
