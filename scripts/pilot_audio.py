@@ -10,7 +10,7 @@ import struct
 import time
 import sys
 import threading
-from contextlib import closing, contextmanager
+from contextlib import contextmanager
 
 from pilot_ftp import paired_host
 
@@ -22,22 +22,22 @@ CLOCK = 19200000
 PORT = 6217
 
 
-def configure(host):
-    from autotest.stage_module import add, DbiCard
+def configure(host, port=None):
+    from pilot_files import create, session
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
         sock.connect((host,PORT))
         local = ipaddress.IPv4Address(sock.getsockname()[0])
     if not any(local in ipaddress.ip_network(n) for n in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16')) or local.packed[-1] in (0,255):
         raise ValueError('Use a supported private LAN address')
     header = b'NPA1'+local.packed
-    with closing(DbiCard()) as card:
+    with session(port) as card:
         if card.exists(REMOTE):
             data=card.read(REMOTE)
             if len(data)!=16 or data[:8]!=header or not any(data[8:]):
                 raise ValueError('Check SD audio endpoint before replacing it')
         else:
             data=header+secrets.token_bytes(8)
-            add(card,REMOTE,data)
+            create(card,REMOTE,data)
         if card.read(REMOTE)!=data:
             raise OSError('Audio destination readback mismatch')
     CONFIG.parent.mkdir(parents=True,exist_ok=True)
@@ -151,10 +151,13 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--setup',action='store_true')
     parser.add_argument('--seconds',type=int,default=900)
+    parser.add_argument('--ftp-port', type=int)
     args=parser.parse_args()
+    if args.ftp_port is not None and not args.setup:
+        parser.error('--ftp-port applies to audio-setup only')
     if not 1<=args.seconds<=7200:
         parser.error('expected 1 to 7200 seconds')
     if args.setup:
-        configure(paired_host())
+        configure(paired_host(),args.ftp_port)
     else:
         listen(paired_host(),args.seconds)

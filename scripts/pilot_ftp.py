@@ -32,20 +32,22 @@ def connect(port):
 
 
 class FtpLogs(Card):
+    root_check = '/switch/ounce2nx/games'
+
     def __init__(self,port):
         self.entries = {}
         self.ftp = connect(port)
         try:
             for prefix in ('','/1: SD Card','/SD Card','/sdmc:'):
                 try:
-                    self.ftp.cwd(prefix+'/switch/ounce2nx/games')
+                    self.ftp.cwd(prefix+self.root_check)
                 except error_perm as e:
                     if str(e).startswith('550'):
                         continue
                     raise
                 self.prefix = prefix
                 return
-            raise CardError('No supported SD root with game logs')
+            raise CardError('No supported SD root for '+self.root_check)
         except Exception:
             self.close()
             raise

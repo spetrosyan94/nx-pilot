@@ -45,47 +45,29 @@ bool save(bool enabled, const char *file = screen) {
 class ScreenGui : public tsl::Gui {
 public:
     tsl::elm::Element* createUI() override {
-        auto frame = new tsl::elm::OverlayFrame("NX Pilot", "Test settings");
+        auto frame = new tsl::elm::OverlayFrame("NX Pilot", "Settings");
         auto list = new tsl::elm::List();
-        int state = setting();
-        if (state >= 0) {
-            auto option = new tsl::elm::ToggleListItem("Screen off during tests", state == 1, "On", "Off");
-            auto note = new tsl::elm::ListItem("Applies to the next test");
-            option->setStateChangedListener([option,note](bool value) {
-                bool ok = save(value);
-                if (!ok) option->setState(setting() == 1);
-                note->setText(ok ? "Applies to the next test" : "SD card write failed");
-            });
-            list->addItem(option);
-            list->addItem(note);
-        } else list->addItem(new tsl::elm::ListItem("Check SD card settings"));
-        const int ftp = setting(transfer);
-        if (ftp >= 0) {
-            auto mode = new tsl::elm::ToggleListItem("File transfer", ftp == 1, "FTP", "USB");
-            auto hint = new tsl::elm::ListItem(ftp ? "Pilot opens DBI FTP on trusted LAN" : "Start MTP in DBI");
-            mode->setStateChangedListener([mode,hint](bool useFtp) {
-                if (!save(useFtp, transfer)) {
-                    mode->setState(setting(transfer) == 1);
-                    hint->setText("SD card write failed");
+        auto add = [list](const char *label, const char *file,
+                          const char *on, const char *off) {
+            const int state = setting(file);
+            if (state < 0) {
+                list->addItem(new tsl::elm::ListItem(std::string(label) + " (SD error)"));
+                return;
+            }
+            auto item = new tsl::elm::ToggleListItem(label, state == 1, on, off);
+            item->setStateChangedListener([item, label, file](bool value) {
+                if (save(value, file)) {
+                    item->setText(label);
                     return;
                 }
-                hint->setText(useFtp ? "Pilot opens DBI FTP on trusted LAN" : "Start MTP in DBI");
+                item->setState(setting(file) == 1);
+                item->setText(std::string(label) + " (SD error)");
             });
-            list->addItem(mode);
-            list->addItem(hint);
-        } else list->addItem(new tsl::elm::ListItem("Check transfer settings on SD"));
-        const int analysis = setting(audio);
-        if (analysis >= 0) {
-            auto meter = new tsl::elm::ToggleListItem("Audio analysis", analysis == 1, "On", "Off");
-            auto info = new tsl::elm::ListItem("O2NX metrics on next launch");
-            meter->setStateChangedListener([meter,info](bool enabled) {
-                bool ok = save(enabled, audio);
-                if (!ok) meter->setState(setting(audio) == 1);
-                info->setText(ok ? "O2NX metrics on next launch" : "SD card write failed");
-            });
-            list->addItem(meter);
-            list->addItem(info);
-        } else list->addItem(new tsl::elm::ListItem("Check audio settings on SD"));
+            list->addItem(item);
+        };
+        add("Screen off in tests", screen, "On", "Off");
+        add("Transfer", transfer, "FTP", "USB");
+        add("Audio analysis", audio, "On", "Off");
         frame->setContent(list);
         return frame;
     }

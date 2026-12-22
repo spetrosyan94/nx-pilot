@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.1
+
+- Reduced the overlay to three rows. **Screen off in tests**, **Transfer** and **Audio analysis** keep the existing SD preferences. Write failures appear on the affected row.
+- Added `--ftp-port PORT` to `install-display` and `audio-setup`. After pairing, these operations can use DBI FTP over a trusted LAN.
+- Added optional `install-display --replace` with a verified local backup and readback. FTP checks the staged file before renaming it.
+- Documented both transports for logs and existing frame dumps. Controller input, screenshots and live audio metrics still use Wi-Fi.
+
+**Upgrade** — Use client and overlay 0.5.1. Keep module 0.3 and your pairing. The [upgrade guide](docs/setup.md#проверка-и-обновление) includes rollback instructions.
+
 ## 0.5
 
 - Added an opt-in **Audio analysis** overlay switch for compatible Ounce2NX builds. The setting applies at game launch.

@@ -1,44 +1,49 @@
 ![NX Pilot • On-device testing](docs/cover.png)
 
-# NX Pilot 0.5
+# NX Pilot 0.5.1
 
-**Run repeatable tests on a real Nintendo Switch from your Mac.** NX Pilot gives developers and AI agents a command-line interface to launch an installed build, replay controller input, check what appears on screen and collect diagnostic logs after a crash.
+**Test on a real Nintendo Switch from a Mac.** Replay controller input, watch the screen, see whether the game is producing sound and collect logs and frame dumps after a run. Developers and AI agents use the same CLI.
 
-[Установка](docs/setup.md) · [Сценарии](docs/testing.md) · [Проверки на консоли](docs/device.md) · [Для ИИ-агентов](AGENTS.md)
+[Get started](#quick-start) · [Установка](docs/setup.md) · [Сценарии](docs/testing.md) · [Проверки на консоли](docs/device.md) · [Для ИИ-агентов](AGENTS.md) · [Changelog](CHANGELOG.md)
 
-**Experimental.** A paired Mac can send controller input in HOME and applications. Use a trusted local network and a console you control. Keep build artifacts private.
+## Choose a connection
 
-## New in 0.5
+| Task | USB · DBI MTP | Wi-Fi · local network |
+| --- | :---: | :---: |
+| Download game logs and crash reports | ✓ | ✓ FTP |
+| Download existing frame dumps from game log folders | ✓ | ✓ FTP |
+| Install or update the settings overlay | ✓ | ✓ FTP |
+| Register the Mac for audio analysis | ✓ | ✓ FTP |
+| Install the paired background module | ✓ | — |
+| View the screen and send controller input | — | ✓ NX Pilot |
+| Monitor sound, FPS and free memory in a compatible Ounce2NX build | — | ✓ UDP |
 
-**Check for sound while a game runs.** Enable **Audio analysis** in the Switch overlay for an instrumented Ounce2NX build. The Mac shows signal level, late buffers and gaps in telemetry alongside frame rate and available process memory. Only counters leave the console. No audio is recorded.
+**After pairing**, you can run a calibrated test and retrieve its files without a cable. Select **FTP** on the Switch and follow the [Wi-Fi guide](docs/testing.md#ftp). USB is the default for file transfers. Control and live monitoring use Wi-Fi in both modes. Use a trusted LAN. DBI FTP can expose the SD card to other devices and audio metrics are unencrypted.
 
-[Set up live audio](docs/audio.md) · [Integrate a runtime](integrations/o2nx/README.md) · [Release notes](CHANGELOG.md#05)
+## Three settings on the Switch
 
-The overlay defaults to Off. Use a trusted private network. Audio telemetry is separate from the paired control connection and travels over unencrypted UDP. The 0.3 background module still works.
+| Setting | When it takes effect |
+| --- | --- |
+| **Screen off in tests** | At the start of the next automated test. The runner restores the display when it finishes. |
+| **Transfer** | Choose USB or FTP for DBI. The switch does not start a server. Use the matching Mac command. |
+| **Audio analysis** | At the next launch of a [compatible build](integrations/o2nx/README.md). Off by default. |
 
-## Diagnostics in 0.4.2
+### Is the game producing sound?
 
-Track black frames separately from still images and extend observation with `--watch-seconds`. [Compare runtime diagnostics](docs/orbitals.md) for audio activity in logs, fourth-core scheduling, GPU cache settings and CPU memory requests. The client distinguishes a requested fourth core from a runtime refusal.
+[Live analysis](docs/audio.md) distinguishes **Active** (signal), **Silent** (quiet buffers), **Stalled** (writes stopped) and **Unknown** (insufficient data). It flags possible interruptions. A signal does not confirm speaker output. Only counters leave the console. No audio is recorded.
 
-## Upgrading from 0.4
+### Collect logs and frame dumps
 
-The Mac client checks the DBI 921 FTP submenu before selecting SD browsing. **Recalibrate the DBI references for both USB and FTP** using the [upgrade notes](CHANGELOG.md#041). Keep the 0.4 overlay and paired module.
+Open DBI MTP for USB or [DBI FTP in SD browsing mode](docs/testing.md#ftp) for Wi-Fi. Use one command with the port shown by DBI. The example uses 5000.
 
-## New in 0.4
+```sh
+./nx-pilot pull --game orbitals                       # USB
+./nx-pilot pull --game orbitals --ftp-port 5000       # Wi-Fi
+```
 
-- Choose **USB** (default) or **FTP** in the optional Switch overlay. DBI handles files. The background module keeps its existing permissions.
-- Let an agent [open DBI FTP and check the first screen](docs/testing.md#ftp) from the paired Mac. A calibrated Orbitals cycle can start and stop FTP around each archive. This path is experimental. Use a trusted LAN only.
-- Track identical frames, changed system reports, memory pressure, scene dimensions, sampler filters and application sleep requests in run comparisons.
+Close the FTP server with `./nx-pilot ftp-close` after the transfer. The archive in `build/logs/` includes SHA-256 hashes. A runtime has to create `draw-dump.bin` before NX Pilot can download it. Compare its hash and the corresponding log entry to rule out an old dump. Live JPEG screenshots are separate.
 
-The 0.3 module remains compatible. Update the Mac client and rebuild the overlay for the new selector. See the [upgrade guide](docs/setup.md#проверка-и-обновление).
-
-## Display preference
-
-Enable **Screen off during tests** in the optional NX Pilot overlay on the Switch. The screen stays lit during setup. The Orbitals runner reads the setting from the SD card via DBI and requests panel blanking when the test starts. It restores the screen on exit. A console-side timer handles lost connections while the module is running.
-
-[Setup and limitations](docs/testing.md#экран-во-время-автотеста) · [Changelog](CHANGELOG.md)
-
-## What it does
+## Components
 
 | Component | Purpose |
 | --- | --- |
@@ -66,7 +71,7 @@ The runner stops on an unexpected screen, a missing reference or a timeout. The 
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-git clone --branch 0.5 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.5.1 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ```
@@ -88,7 +93,7 @@ Start NX Pilot in Sysmodules. Connect the console and Mac to the same trusted ne
 ./nx-pilot detach
 ```
 
-For a first test, inspect the captured JPEG and calibrate [HOME](profiles/home-check.json) with your own screenshots before running it. Manual input acts immediately. To collect logs, open DBI MTP and run `./nx-pilot pull`.
+For a first test, inspect the captured JPEG and calibrate [HOME](profiles/home-check.json) with your own screenshots before running it. Manual input acts immediately. See [file collection](#collect-logs-and-frame-dumps) for either transport.
 
 ## Scope and license
 

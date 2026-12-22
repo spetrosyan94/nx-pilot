@@ -83,7 +83,7 @@ def stop_ftp(call,folder,back,name='stop-ftp'):
 def check_transfer(before,port):
     expected = 'ftp' if port else 'usb'
     if before.get('transfer','usb') != expected:
-        raise RuntimeError('Check File transfer in NX Pilot and the selected DBI mode')
+        raise RuntimeError('Check Transfer in NX Pilot and the selected DBI mode')
 
 
 def monitor(call,folder,seconds=600):
