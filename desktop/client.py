@@ -15,7 +15,7 @@ import pilot_logs
 import pilot_audio
 import stage_module
 
-VERSION = '0.6.1'
+VERSION = '0.6.2'
 HOME = Path.home() / '.nx-pilot'
 KEY = HOME / 'build/autotest/pair.bin'
 

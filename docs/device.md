@@ -1,6 +1,6 @@
 # Проверки NX Pilot на Switch
 
-[Desktop 0.6.1](desktop.md) · Модуль 0.3 и оверлей 0.5.1 можно оставить. Для Desktop импортируй свой pair.bin. Данные клиента хранятся в ~/.nx-pilot/build.
+[Desktop 0.6.2](desktop.md) · Модуль 0.3 и оверлей 0.5.1 можно оставить. Для Desktop импортируй свой pair.bin. Данные клиента хранятся в ~/.nx-pilot/build.
 
 ## Первый прогон в HOME
 

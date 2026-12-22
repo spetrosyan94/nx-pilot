@@ -1,4 +1,4 @@
-# NX Pilot Desktop 0.6.1
+# NX Pilot Desktop 0.6.2
 
 [Install in 3 steps](install.md#english) · [Установка в 3 шага](install.md#русский)
 
@@ -24,3 +24,7 @@ For rollback stop the module and disable Auto Start. With the console powered of
 
 Use Python 3.13 in a virtual environment. Run pip install -r desktop/requirements.txt. On Linux or macOS with Docker, run bash desktop/template.sh and bash scripts/display/build.sh. Only transfer build/desktop/module.template and build/display/nx-pilot/nx-pilot.ovl to the packaging host. Never transfer a private build directory.
 Run python desktop/package.py on each target OS and python desktop/smoke.py with the resulting executable path. On Linux x86_64 run bash desktop/linux.sh for AppImage. See the [workflow](../.github/workflows/desktop.yml) for exact steps.
+
+## Publishing
+
+Push a version tag such as `0.6.2` or `v0.6.2` matching the Desktop version and a single `## 0.6.2` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.

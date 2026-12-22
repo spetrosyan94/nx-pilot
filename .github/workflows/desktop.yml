@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, desktop-preview]
+    tags: ['[0-9]*.[0-9]*', 'v[0-9]*.[0-9]*']
     paths: ['desktop/**', 'scripts/**', '.github/workflows/desktop.yml']
 permissions:
   contents: read
@@ -11,6 +12,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - if: github.ref_type == 'tag'
+        run: python3 desktop/release_notes.py "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -47,11 +50,15 @@ jobs:
         run: |
           python desktop/smoke.py "dist/NX Pilot.app/Contents/MacOS/NX Pilot"
           ditto -c -k --keepParent --norsrc "dist/NX Pilot.app" dist/NX-Pilot-Mac.zip
+          ditto -x -k dist/NX-Pilot-Mac.zip build/verify
+          python desktop/smoke.py "build/verify/NX Pilot.app/Contents/MacOS/NX Pilot"
       - if: runner.os == 'Windows'
         run: |
           python desktop/smoke.py dist/nx-pilot/nx-pilot.exe
           if ($LASTEXITCODE) { exit 1 }
           Compress-Archive dist/nx-pilot dist/NX-Pilot-Windows.zip
+          Expand-Archive dist/NX-Pilot-Windows.zip build/verify
+          python desktop/smoke.py build/verify/nx-pilot/nx-pilot.exe
       - if: runner.os == 'Linux'
         run: python desktop/smoke.py dist/nx-pilot/nx-pilot && bash desktop/linux.sh
       - uses: actions/upload-artifact@v4
@@ -61,3 +68,29 @@ jobs:
           path: |
             dist/*.zip
             dist/*.AppImage
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: desktop
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: NX-Pilot-*
+          merge-multiple: true
+          path: packages
+      - name: Prepare release
+        run: |
+          python3 desktop/release_notes.py "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > notes.md
+          cd packages
+          sha256sum NX-Pilot-Mac.zip NX-Pilot-Windows.zip NX-Pilot.AppImage > SHA256SUMS
+      - name: Publish verified packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "NX Pilot $GITHUB_REF_NAME" \
+            --notes-file notes.md packages/NX-Pilot-{Mac,Windows}.zip packages/NX-Pilot.AppImage packages/SHA256SUMS

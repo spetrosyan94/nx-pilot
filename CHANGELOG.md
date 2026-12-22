@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2
+
+- Version tags now publish the matching changelog and tested macOS, Windows and Linux packages together with SHA256SUMS.
+- Added smoke tests after extracting both ZIPs. See [installation instructions](docs/install.md).
+- No console update required. Keep module 0.3, overlay 0.5.1 and your existing pairing.
+
 ## 0.6.1
 
 - Simplified Desktop setup. USB and microSD install the module and overlay together. Paired clients try to capture the Switch screen at startup.
