@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.9
+
+- The [agent guide](docs/agents.md) now covers closing and restarting the game under test without a second approval, including recovery from a persistent black screen.
+- Verify the game on HOME, check the close dialog and record agent-initiated exits separately from crashes. [Orbitals](docs/orbitals.md) hands control back to the agent on timeout.
+- Documentation update. Desktop, module and overlay share version 0.6.9. Existing installations need no console update or new pairing.
+
 ## 0.6.8
 
 - [Audio analysis](docs/audio.md) now separates weak PCM from stronger signals and reports suspected gaps independently. Speaker output remains unverified.

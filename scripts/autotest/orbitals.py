@@ -1,4 +1,4 @@
-"""One bounded Orbitals test. Never confirm a system error or force-close a running game."""
+"""One bounded Orbitals test. On timeout hand control back to the agent for verified HOME recovery."""
 import argparse
 import json
 from pathlib import Path

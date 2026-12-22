@@ -4,9 +4,9 @@
 
 - Read README.md, docs/setup.md and docs/testing.md. Check the current diff. Preserve local calibration files and existing runs.
 - Only use a paired console with permission. Never print pair.bin or pair.h. Keep binaries, screenshots, logs, save data and generated references outside Git. Never publish game assets, account information or device identifiers.
-- Run `./nx-pilot info` and inspect `./nx-pilot screen` locally. HOME can retain a suspended application's ID. Verify both the foreground screen and the expected application. Never infer a safe action from a black frame.
+- Run `./nx-pilot info` and inspect `./nx-pilot screen` locally. HOME can retain a suspended application's ID. Verify both the foreground screen and the expected application. A black frame alone does not establish a hang. Check the title and elapsed time against the test plan.
 - Use one controller client at a time. Stop on unexpected prompts, update dialogs, controller reassignment, missing references or a changed title. Never blindly retry a button after a network failure. Capture another screenshot first.
-- Run `./nx-pilot detach` after manual input. Do not force-close a running game or overwrite a save to finish a test.
+- Run `./nx-pilot detach` after manual input. An authorized test includes closing and restarting the target game as needed, without separate permission. Follow the [recovery procedure](docs/agents.md#завершение-прогона) on timeout or a persistent black screen. Verify HOME and the close dialog before confirming. Leave other sessions and save files alone.
 - Respect the console display preference. Read it at test start and leave the setting untouched. USB access does not confirm network control.
 
 ## File transfer
