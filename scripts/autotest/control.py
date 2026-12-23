@@ -47,6 +47,8 @@ def exchange(sock, key, op, button=0, title=0):
     data = AESGCM(key[32:]).decrypt(challenge, receive(sock, length), req)
     rc, active = struct.unpack_from('<IQ', data)
     if rc:
+        if rc == 0x801 and (op == 2 or isinstance(op, bytes)):
+            raise RuntimeError('Local controller takeover. Remote input paused for 15 seconds.')
         if op == 6 and rc == 1 and button == 0:
             raise RuntimeError('display unavailable: install and restart NX Pilot 0.3, then check lbl access')
         message = f'command {op} failed {rc:#x}, active {active:016x}'
@@ -398,9 +400,99 @@ def hold_display(call, seconds):
             send(6,0)
 
 
+def handoff(call):
+    call(6, 4)
+    for _ in range(8):
+        state = display(call)
+        if state['panel'] == 'on' and not module_info(*call(4, 1))['attached']:
+            return state
+        time.sleep(.15)
+    raise RuntimeError('Check the Switch panel and controller. Handoff was not confirmed.')
+
+
+def lock_refs(folder):
+    names = ['0', '1', '2', 'home']
+    if (folder/'entry.jpg').is_file():
+        names.insert(0, 'entry')
+    refs = {}
+    for name in names:
+        image = decode((folder/(name+'.jpg')).read_bytes())
+        if max(ImageStat.Stat(image).stddev) < 9:
+            raise ValueError('Blank lock reference')
+        if any(distance(image, ref) < .08 for ref in refs.values()):
+            raise ValueError('Lock references must show distinct steps')
+        refs[name] = image
+    return refs
+
+
+def lock_stage(frame, refs):
+    # Clock and battery vary. Compare the body and weight localized changes with RMS.
+    def score(ref):
+        diff = ImageChops.difference(frame, ref)
+        body = diff.crop((0, 13, 160, 90))
+        return max(ImageStat.Stat(body).mean) + max(ImageStat.Stat(body).rms) / 3
+    scores = sorted((score(ref), name) for name,ref in refs.items())
+    if scores[0][0] > 6 or scores[1][0]-scores[0][0] < .12:
+        raise RuntimeError('Unknown or ambiguous lock screen. Check the console.')
+    return scores[0][1]
+
+
+def unlock(call, refs):
+    # A fixed sequence, with a new image before every press. Never send a
+    # second press for a stage that did not advance.
+    stages = list(refs)
+    pressed = False
+    try:
+        for i in range(len(stages)):
+            active, jpg = call(1)
+            if active:
+                raise RuntimeError('Unlock requires a console with no application open')
+            name = lock_stage(decode(jpg), refs)
+            if i == 0 and name == 'home':
+                return
+            if name != stages[i]:
+                raise RuntimeError('Unexpected lock progress. Check the console.')
+            if name == 'home':
+                return
+            pressed = True
+            call(2, KEYS.index('A'), 0)
+            time.sleep(1.2 if name in ('entry','2') else .45)
+    finally:
+        if pressed:
+            call(3)
+
+
+def restart(call, reconnect, resume=False):
+    active, stamp = call(8)
+    if active:
+        raise RuntimeError('Close the application before restarting the Switch')
+    before, = struct.unpack('<Q', stamp)
+    started = time.monotonic()
+    try:
+        call(7, 1)
+    except (OSError, EOFError):
+        if not resume:
+            raise RuntimeError('Connection closed. Restart unconfirmed. Check the console.')
+    if not resume:
+        return
+    # Never retry the power command. The same running module may still reply.
+    while time.monotonic()-started < 120:
+        time.sleep(3)
+        try:
+            reconnect()
+            sampled = time.monotonic()
+            active, stamp = call(8)
+            after, = struct.unpack('<Q', stamp)
+            if after + 1500 < before + (sampled-started)*1000:
+                return
+        except (OSError, EOFError, RuntimeError):
+            continue
+    raise RuntimeError('Restart unconfirmed. Check boot selection, Wi-Fi and module Auto Start.')
+
+
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['session','display','press','input','info','find','screen','watch','run','detach','title'])
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    parser.add_argument('action', choices=['handoff','reboot','unlock','session','display','press','input','info','find','screen','watch','run','detach','title'])
     parser.add_argument('ip',nargs='?',type=ipaddress.IPv4Address)
     parser.add_argument('--key',action='append',default=[])
     parser.add_argument('--axes',type=int,nargs=4,default=[0]*4)
@@ -411,7 +503,16 @@ def main():
     parser.add_argument('--ftp-port',type=int,help='read the session preference via DBI FTP instead of USB')
     parser.add_argument('--set',choices=['on','off','toggle','status'])
     parser.add_argument('--seconds',type=int,default=300)
+    parser.add_argument('--confirm',action='store_true',help='authorize a single reboot')
+    parser.add_argument('--resume',action='store_true',help='wait for a fresh boot and save a frame')
+    parser.add_argument('--lock-dir',type=Path,help='local lock progress references')
     args = parser.parse_args()
+    if args.confirm != (args.action=='reboot') or (args.resume and not args.confirm):
+        parser.error('reboot requires --confirm and optionally --resume')
+    if args.lock_dir and not (args.resume or args.action=='unlock'):
+        parser.error('--lock-dir requires unlock or reboot --resume')
+    refs = lock_refs(args.lock_dir or BASE/'lock') if args.lock_dir or args.action=='unlock' else None
+    explicit = args.ip is not None
     if args.action=='session' and not 1<=args.seconds<=3600:
         parser.error('session requires 1..3600 seconds')
     if args.ftp_port is not None and (args.action!='session' or args.screen_off or not 1<=args.ftp_port<=65535):
@@ -441,7 +542,28 @@ def main():
         with socket.create_connection((str(args.ip),6215),timeout=5) as sock:
             return exchange(sock,key,*command)
     out = BASE/'runs'/str(time.time_ns())
-    if args.action=='session':
+    if args.action=='handoff':
+        print(json.dumps(handoff(call)))
+    elif args.action=='unlock':
+        unlock(call, refs)
+        print('HOME matched')
+    elif args.action=='reboot':
+        def reconnect():
+            if not explicit:
+                args.ip = discover(key)
+        restart(call, reconnect, args.resume)
+        if args.resume:
+            if refs:
+                unlock(call, refs)
+            active, jpg = call(1)
+            decode(jpg)
+            out.mkdir(mode=0o700,parents=True)
+            path = out/f'{active:016x}.jpg'
+            path.write_bytes(jpg)
+            print('New boot confirmed. Screen saved to', path)
+        else:
+            print('Restart requested. Check the console.')
+    elif args.action=='session':
         if args.screen_off or read_screen_setting(args.ftp_port):
             hold_display(call,args.seconds)
         else:

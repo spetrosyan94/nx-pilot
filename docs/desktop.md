@@ -1,6 +1,6 @@
-# NX Pilot Desktop 0.7.3
+# NX Pilot Desktop 0.8.0
 
-Run `info` to check the running module after a USB update. A 0.7.3 module reports `module_version` to the new client. An older module may return no version, shown as `null`. Use `--version` to check Desktop separately.
+Run `info` to check the running module after a USB update. A 0.7.3 or newer module reports `module_version` to the new client. An older module may return no version, shown as `null`. Use `--version` to check Desktop separately.
 
 [Install in 3 steps](install.md#english) · [Установка в 3 шага](install.md#русский)
 
@@ -43,11 +43,19 @@ Run `python desktop/check_preview.py` with the desktop dependencies installed. I
 
 ## Publishing
 
-Push a version tag such as `0.7.3` or `v0.7.3` matching the Desktop version and a single `## 0.7.3` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+Push a version tag such as `0.8.0` or `v0.8.0` matching the Desktop version and a single `## 0.8.0` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+
+## Local control
+
+With module 0.8.0, press a Joy-Con button when NX Pilot has turned the panel off. The button may also reach the game. On detection, Pilot turns the panel on, detaches its virtual controller and pauses remote input for 15 seconds after the last local button press. This works with the automatic timer and temporary screen-off sessions. If the console does not report the button, use **Advanced settings → Return to Joy-Con** or `nx-pilot handoff`. It checks the panel and controller status. The screen preference stays unchanged.
+
+**Restart Switch** requires confirmation. Finish transfers and saves, close all software, verify HOME and wait for any local pause to expire. The module requests a restart through spsm only if the process manager reports no application. The CLI equivalent is `nx-pilot reboot --confirm`. Add `--resume` to look for a reset of the paired console's uptime for about two minutes and save a fresh screenshot. Boot menus, Auto Start and network availability can prevent reconnection. Check the console before another attempt. Never automate repeated restarts.
+
+**Experimental lock screen helper.** On an awake console with no running application, use `nx-pilot unlock --lock-dir DIR`. In a private directory, save your own JPEGs of the standard three-press prompt with zero, one and two completed A presses as `0.jpg`, `1.jpg` and `2.jpg`. Add `home.jpg` for the expected HOME screen. Include `entry.jpg` only for an extra initial prompt that needs A. Use the same theme and language. Each step requires a distinct, matching screenshot before input. A mismatch stops the sequence. Image matching can make mistakes. Never use this with a PIN or account prompt. You can also pass `--lock-dir DIR` to `reboot --confirm --resume`. Without that option, restarting sends no button presses. These commands require a responsive module and cannot wake a sleeping console.
 
 ## Screen off session
 
-**0.7.1 requires a module and overlay update via DBI USB**, followed by a module restart. The existing setting carries over and now applies outside tests. To avoid automatic blanking after an upgrade, turn it off first. With **Auto screen off (15s)** enabled, the module reads the local preference every two seconds. The timer starts when it detects the setting. The built-in panel wakes for controller buttons. These presses also reach the active software. Commands from Pilot are filtered by button mask during injection and briefly after release. An identical physical press at that instant can be missed. A long network operation may delay button handling. System transitions may briefly light the panel. The setting does not change sleep, brightness or TV output.
+**0.7.1 requires a module and overlay update via DBI USB**, followed by a module restart. The existing setting carries over and now applies outside tests. To avoid automatic blanking after an upgrade, turn it off first. With **Auto screen off (15s)** enabled, the module reads the local preference every two seconds. The timer starts when it detects the setting. The built-in panel wakes for controller buttons. These presses also reach the active software. Commands from Pilot are filtered by button mask during injection and briefly after release. The module reads handheld and Joy-Con buttons separately. If only a combined controller stream is available, a simultaneous identical press can still be missed. A long network operation may delay button handling. System transitions may briefly light the panel. The setting does not change sleep, brightness or TV output.
 
 Use `display` to check for `auto_off_seconds: 15` once after updating. No Mac session is needed. Use `display --set on` for a temporary wake or disable the toggle for normal display behavior. If necessary stop the module and remove only the screen flag while it is stopped. For rollback restore the previous module and overlay together.
 

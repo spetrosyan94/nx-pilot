@@ -24,6 +24,9 @@ case "${1:-}" in
   ./nx-pilot ftp-close             Stop FTP on a verified DBI screen
   ./nx-pilot pull [--game NAME] [--ftp-port PORT]  Archive logs from DBI
   ./nx-pilot detach                Disconnect the virtual controller
+  ./nx-pilot handoff               Release virtual input and light the panel
+  ./nx-pilot unlock --lock-dir DIR Match the calibrated entrance screens
+  ./nx-pilot reboot --confirm [--resume]  Restart the paired console
 See docs/setup.md and docs/testing.md for prerequisites and input commands.
 HELP
         exit 0 ;;

@@ -87,7 +87,8 @@ class Pilot(QWidget):
         tools.setContentsMargins(0,0,0,0)
         for i,(text,cmd) in enumerate([('Install on microSD','install-sd'),
                 ('Import pair.bin','import-pair'),('Console info','info'),
-                ('Remove NX Pilot from Switch…','remove-switch')]):
+                ('Remove NX Pilot from Switch…','remove-switch'),
+                ('Return to Joy-Con','handoff'),('Restart Switch…','reboot')]):
             button = QPushButton(text)
             button.clicked.connect(lambda checked=False, action=cmd: self.start(action))
             tools.addWidget(button,i//2,i%2)
@@ -165,6 +166,13 @@ class Pilot(QWidget):
                 return
             if remove:
                 args.append('--confirm')
+        elif cmd == 'reboot':
+            if QMessageBox.question(self, 'Restart Switch',
+                    'Restart the paired Switch? Close all applications and finish transfers first. '
+                    'You may need to select a boot option or start NX Pilot again.',
+                    QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) != QMessageBox.Yes:
+                return
+            args.append('--confirm')
         elif cmd == 'install-sd':
             root = QFileDialog.getExistingDirectory(self,'Choose Switch microSD root')
             if not root:

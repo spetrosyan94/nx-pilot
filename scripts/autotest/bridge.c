@@ -46,6 +46,15 @@ static PilotIdle idle;
 static bool fs_ready, hid_ready, preference;
 static u64 next_flag, next_panel;
 static PadState pads;
+static bool release_requested;
+static void detach(void);
+static bool start_hid(void) {
+    if (!hid_ready && R_SUCCEEDED(hidInitialize())) {
+        padInitializeAny(&pads);
+        hid_ready=true;
+    }
+    return hid_ready;
+}
 static u64 millis(void) { return armTicksToNs(armGetSystemTick())/1000000ULL; }
 
 static bool read_idle_flag(void) {
@@ -71,33 +80,48 @@ static void idle_poll(void) {
     if (now>=next_flag) {
         next_flag=now+2000;
         preference=read_idle_flag();
-        if (preference && !hid_ready && R_SUCCEEDED(hidInitialize())) {
-            padInitializeAny(&pads);
-            hid_ready=true;
-        }
+        if (preference) start_hid();
     }
-    if (panel_owned || (!preference && !idle.dark && !idle.enabled)) return;
-    u64 buttons=0;
-    if (preference && hid_ready) {
+    if (!panel_owned && !preference && !idle.dark && !idle.enabled && now>=idle.local_until) return;
+    u64 mixed=0, physical=0;
+    if (hid_ready) {
         padUpdate(&pads);
-        buttons=padGetButtons(&pads);
-        // Some foreground applications expose only the system input style.
-        for (int i=0;i<=8 && !buttons;++i) {
+        mixed=padGetButtons(&pads);
+        for (int i=0;i<=8;i++) {
             HidNpadIdType id=i==8 ? HidNpadIdType_Handheld : HidNpadIdType_No1+i;
-            if (!(hidGetNpadStyleSet(id) & HidNpadStyleTag_NpadSystemExt)) continue;
-            HidNpadSystemExtState st;
-            if (hidGetNpadStatesSystemExt(id,&st,1) && (st.attributes & HidNpadAttribute_IsConnected))
-                buttons |= st.buttons;
+            u32 style=hidGetNpadStyleSet(id);
+            HidNpadCommonState st;
+            size_t got=0;
+            if (id==HidNpadIdType_Handheld)
+                got=hidGetNpadStatesHandheld(id,&st,1);
+            else if (style & HidNpadStyleTag_NpadJoyDual)
+                got=hidGetNpadStatesJoyDual(id,&st,1);
+            else if (style & HidNpadStyleTag_NpadJoyLeft)
+                got=hidGetNpadStatesJoyLeft(id,&st,1);
+            else if (style & HidNpadStyleTag_NpadJoyRight)
+                got=hidGetNpadStatesJoyRight(id,&st,1);
+            if (got && (st.attributes & HidNpadAttribute_IsConnected)) physical|=st.buttons;
+            if (style & (HidNpadStyleTag_NpadSystemExt | HidNpadStyleTag_NpadSystem)) {
+                got=(style & HidNpadStyleTag_NpadSystemExt)
+                    ? hidGetNpadStatesSystemExt(id,&st,1) : hidGetNpadStatesSystem(id,&st,1);
+                if (got && (st.attributes & HidNpadAttribute_IsConnected)) {
+                    if (id==HidNpadIdType_Handheld) physical|=st.buttons;
+                    else mixed|=st.buttons;
+                }
+            }
         }
-        buttons &= 0xf00ffffULL; // ignore analog stick drift
     }
+    u64 buttons=local_buttons(&idle,now,physical,mixed);
+    bool takeover=local_wake(&idle,now,panel_owned,buttons);
+    if (takeover) release_requested=true;
+    if (panel_owned && !takeover) return;
     // Avoid an lbl round trip on every HID sample. Probe after system wakes.
     bool check=now>=next_panel;
-    PanelDecision action=idle_decide(&idle,now,preference && hid_ready,buttons,check);
+    PanelDecision action=panel_owned ? WAKE_PANEL : idle_decide(&idle,now,preference && hid_ready,buttons,check);
     if (action==KEEP_PANEL || R_FAILED(lblInitialize())) return;
     LblBacklightSwitchStatus state;
     if (action==WAKE_PANEL) {
-        if (R_SUCCEEDED(lblSwitchBacklightOn(0))) idle.dark=false;
+        if (R_SUCCEEDED(lblSwitchBacklightOn(0))) idle.dark=panel_owned=false;
     } else {
         next_panel=now+500;
         if (R_SUCCEEDED(lblGetBacklightSwitchStatus(&state)) &&
@@ -114,19 +138,17 @@ static Result panel(u8 action, u32 *status) {
     rc=lblGetBacklightSwitchStatus(&state);
     if (R_SUCCEEDED(rc)) {
         *status=(u32)state;
-        if ((idle.enabled || idle.dark) && action==2) {
+        if ((idle.enabled || idle.dark || panel_owned) && action==2) {
             idle.last_ms=millis();
-            if (idle.dark) {
+            if (idle.dark || panel_owned) {
                 rc=lblSwitchBacklightOn(0);
-                if (R_SUCCEEDED(rc)) idle.dark=false;
+                if (R_SUCCEEDED(rc)) idle.dark=panel_owned=false;
             }
         } else if (idle.enabled && action!=0) rc=1;
         else if (action==1 && !panel_owned && state==LblBacklightSwitchStatus_Enabled) {
+            if (!start_hid() || millis()<idle.local_until) { lblExit(); return 1; }
             rc=lblSwitchBacklightOff(0);
             if (R_SUCCEEDED(rc)) { panel_owned=true; panel_tick=armGetSystemTick(); }
-        } else if (action==2 && panel_owned) {
-            rc=lblSwitchBacklightOn(0);
-            if (R_SUCCEEDED(rc)) panel_owned=false;
         } else if (action==3 && panel_owned &&
                    (state==LblBacklightSwitchStatus_Disabled || state==LblBacklightSwitchStatus_Disabling)) {
             panel_tick=armGetSystemTick();
@@ -156,6 +178,8 @@ static void detach(void) {
 }
 
 static Result input(u8 index, const u8 *packed) {
+    idle_poll();
+    if (release_requested || millis()<idle.local_until) return 0x801;
     static const u64 buttons[] = {HidNpadButton_A, HidNpadButton_B, HidNpadButton_Plus,
         HidNpadButton_Minus, HidNpadButton_Left, HidNpadButton_Right,
         HidNpadButton_Up, HidNpadButton_Down, HidNpadButton_X, HidNpadButton_Y,
@@ -192,18 +216,20 @@ static Result input(u8 index, const u8 *packed) {
     }
     rc = hiddbgSetHdlsState(device, &state);
     idle.injected=state.buttons;
-    if (!idle.enabled) { svcSleepThread(duration); duration=0; }
+    if (!idle.enabled && !panel_owned) { svcSleepThread(duration); duration=0; }
     while (duration) {
         u64 part=duration>40000000ULL ? 40000000ULL : duration;
         svcSleepThread(part);
         duration-=part;
         idle.ignore_until=millis()+100;
-        if (idle.enabled) idle_poll();
+        idle_poll();
+        if (release_requested) break;
     }
     state = (HiddbgHdlsState){.battery_level=4};
     Result off = hiddbgSetHdlsState(device, &state);
     last_input = armGetSystemTick();
     idle.ignore_until=millis()+100;
+    if (release_requested) rc=0x801;
     if (rc || off) detach();
     return rc ? rc : off;
 }
@@ -235,6 +261,7 @@ static void serve(int fd) {
     u64 title=0,pid=0,expected=0,n=0;
     memcpy(&expected,cmd+2,8);
     Result rc = pmdmntGetApplicationProcessId(&pid);
+    bool no_application = rc==MAKERESULT(15,1);
     if (!rc) rc = pminfoGetProgramId(&title,pid);
     if (rc) title = 0;
     if (cmd[0]==0) rc=0;
@@ -268,16 +295,36 @@ static void serve(int fd) {
         rc=0;
     } else if (cmd[0]==5 && !cmd[9] && !(cmd[3]&0xf0)) {
         rc=input(0,cmd);
-    } else if (cmd[0]==6 && cmd[1]<=3 && !expected) {
+    } else if (cmd[0]==6 && cmd[1]<=4 && !expected) {
         u32 state=0;
-        rc=panel(cmd[1],&state);
+        if (cmd[1]==4) {
+            detach();
+            idle.last_ms=millis();
+            idle.local_until=idle.last_ms+PILOT_IDLE_MS;
+        }
+        rc=panel(cmd[1]==4 ? 2 : cmd[1],&state);
         if (!rc) {
             u32 result[]={state,idle.enabled ? 2u : (u32)panel_owned};
             memcpy(plain+12,result,sizeof(result));
             n=sizeof(result);
         }
     }
-    else rc=1;
+    else if (cmd[0]==7 && !expected && cmd[1]==1) {
+        // Fail closed on an application, including a suspended game, or an
+        // unknown PM error. Only ProcessNotFound allows a restart.
+        if (!no_application || millis()<idle.local_until) rc=1;
+        else if (R_SUCCEEDED(rc=spsmInitialize())) {
+            detach();
+            panel_restore();
+            rc=spsmShutdown(true);
+            spsmExit();
+        }
+    } else if (cmd[0]==8 && !expected && cmd[1]==0) {
+        u64 tick=millis();
+        memcpy(plain+12,&tick,sizeof(tick));
+        n=sizeof(tick);
+        rc=0;
+    } else rc=1;
     memcpy(plain,&rc,4);
     memcpy(plain+4,&title,8);
     if (mbedtls_gcm_setkey(&g,MBEDTLS_CIPHER_ID_AES,pair+32,256) ||
@@ -319,6 +366,7 @@ int main(void) {
     }
     for (;;) {
         idle_poll();
+        if (release_requested) { detach(); release_requested=false; }
         if (panel_owned && armTicksToNs(armGetSystemTick()-panel_tick)>=20000000000ULL)
             panel_restore();
         if (attached && armTicksToNs(armGetSystemTick()-last_input)>60000000000ULL) detach();
@@ -326,7 +374,7 @@ int main(void) {
         FD_ZERO(&fds);
         FD_SET(fd,&fds);
         if (discovery>=0) FD_SET(discovery,&fds);
-        struct timeval timeout={.tv_usec=idle.enabled ? 40000 : 500000};
+        struct timeval timeout={.tv_usec=(idle.enabled || panel_owned || millis()<idle.local_until) ? 40000 : 500000};
         int ready=select((discovery>fd ? discovery : fd)+1,&fds,NULL,NULL,&timeout);
         if (ready<0) { svcSleepThread(1000000000); continue; }
         if (!ready) continue;

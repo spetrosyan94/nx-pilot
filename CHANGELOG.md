@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- If NX Pilot turned off the screen, press a Joy-Con button to wake it. The module releases the virtual controller and pauses remote input for 15 seconds. Each detected Joy-Con press during the pause resets the timer. You can also choose **Return to Joy-Con** in Desktop.
+- **Restart Switch** asks for confirmation and requires all applications to be closed. Use `reboot --confirm --resume` to wait for the module to reconnect and save a screenshot.
+- The optional [unlock command](docs/desktop.md#local-control) compares the live screen with your own screenshots before each button press on the standard lock screen. It cannot wake a sleeping console or enter a PIN.
+- [Update the module and overlay over USB](docs/install.md#english) and restart the module. Keep your pairing. See the [test notes](docs/device.md) for hardware coverage.
+
 ## 0.7.3
 
 - Run `info` to check which NX Pilot module is running on the Switch. The new `module_version` field is `null` if an older module omits its version. Use `--version` for the desktop client.
