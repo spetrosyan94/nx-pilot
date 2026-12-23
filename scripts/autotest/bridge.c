@@ -6,6 +6,7 @@
 #include <sys/socket.h>
 #include <arpa/inet.h>
 #include <unistd.h>
+#include <errno.h>
 #include <string.h>
 #include <sys/time.h>
 #include "pair.h"
@@ -35,7 +36,7 @@ void __appInit(void) {
     if (R_FAILED(setsysGetFirmwareVersion(&fw))) svcExitProcess();
     hosversionSet(MAKEHOSVERSION(fw.major, fw.minor, fw.micro));
     setsysExit();
-    if (R_FAILED(csrngInitialize()) || R_FAILED(socketInitializeDefault()) ||
+    if (R_FAILED(csrngInitialize()) ||
         R_FAILED(pmdmntInitialize()) || R_FAILED(pminfoInitialize())) svcExitProcess();
 }
 // No persistent brightness changes. Only restore a panel switched off by this lease.
@@ -111,8 +112,12 @@ static void idle_poll(void) {
             }
         }
     }
+    if (handoff_chord(physical | mixed)) {
+        start_handoff(&idle,now);
+        release_requested=true;
+    }
     u64 buttons=local_buttons(&idle,now,physical,mixed);
-    bool takeover=local_wake(&idle,now,panel_owned,buttons);
+    bool takeover=release_requested || local_wake(&idle,now,panel_owned,buttons);
     if (takeover) release_requested=true;
     if (panel_owned && !takeover) return;
     // Avoid an lbl round trip on every HID sample. Probe after system wakes.
@@ -126,6 +131,7 @@ static void idle_poll(void) {
         next_panel=now+500;
         if (R_SUCCEEDED(lblGetBacklightSwitchStatus(&state)) &&
             state==LblBacklightSwitchStatus_Enabled &&
+            !system_relight(&idle,now) &&
             R_SUCCEEDED(lblSwitchBacklightOff(0))) idle.dark=true;
     }
     lblExit();
@@ -177,7 +183,18 @@ static void detach(void) {
     attached = false;
 }
 
+static Result handoff(u32 *status) {
+    detach();
+    start_handoff(&idle,millis());
+    return panel(2,status);
+}
+
 static Result input(u8 index, const u8 *packed) {
+    // Consume the virtual shortcut here, before attaching or sending input.
+    if (packed && handoff_chord((u64)packed[2]<<8)) {
+        u32 ignored;
+        return handoff(&ignored);
+    }
     idle_poll();
     if (release_requested || millis()<idle.local_until) return 0x801;
     static const u64 buttons[] = {HidNpadButton_A, HidNpadButton_B, HidNpadButton_Plus,
@@ -297,12 +314,7 @@ static void serve(int fd) {
         rc=input(0,cmd);
     } else if (cmd[0]==6 && cmd[1]<=4 && !expected) {
         u32 state=0;
-        if (cmd[1]==4) {
-            detach();
-            idle.last_ms=millis();
-            idle.local_until=idle.last_ms+PILOT_IDLE_MS;
-        }
-        rc=panel(cmd[1]==4 ? 2 : cmd[1],&state);
+        rc=cmd[1]==4 ? handoff(&state) : panel(cmd[1],&state);
         if (!rc) {
             u32 result[]={state,idle.enabled ? 2u : (u32)panel_owned};
             memcpy(plain+12,result,sizeof(result));
@@ -354,29 +366,52 @@ static void discovery_reply(int fd) {
         sendto(fd,packet,52,0,(struct sockaddr *)&peer,len);
 }
 
-int main(void) {
-    int fd = socket(AF_INET, SOCK_STREAM, 0);
+static int listener(int type) {
     struct sockaddr_in addr = {.sin_family=AF_INET,.sin_port=htons(6215),.sin_addr={.s_addr=INADDR_ANY}};
-    if (fd<0 || bind(fd,(struct sockaddr *)&addr,sizeof(addr)) || listen(fd,2)) return 1;
-    int discovery=socket(AF_INET, SOCK_DGRAM, 0);
-    if (discovery>=0 && (discovery>=FD_SETSIZE ||
-        bind(discovery,(struct sockaddr *)&addr,sizeof(addr)))) {
-        close(discovery);
-        discovery=-1;
+    int fd=socket(AF_INET,type,0);
+    if (fd<0) return -1;
+    if (fd>=FD_SETSIZE || bind(fd,(struct sockaddr *)&addr,sizeof(addr)) ||
+        (type==SOCK_STREAM && listen(fd,2))) {
+        close(fd);
+        return -1;
     }
+    return fd;
+}
+
+int main(void) {
+    int fd=-1, discovery=-1;
+    bool sockets=false;
+    u64 retry=0;
     for (;;) {
         idle_poll();
         if (release_requested) { detach(); release_requested=false; }
         if (panel_owned && armTicksToNs(armGetSystemTick()-panel_tick)>=20000000000ULL)
             panel_restore();
         if (attached && armTicksToNs(armGetSystemTick()-last_input)>60000000000ULL) detach();
+        if ((fd<0 || discovery<0) && millis()>=retry) {
+            retry=millis()+3000;
+            if (!sockets) sockets=R_SUCCEEDED(socketInitializeDefault());
+            if (sockets && fd<0) fd=listener(SOCK_STREAM);
+            if (fd>=0 && discovery<0) discovery=listener(SOCK_DGRAM);
+        }
+        if (fd<0) {
+            svcSleepThread((idle.enabled || panel_owned) ? 40000000ULL : 500000000ULL);
+            continue;
+        }
         fd_set fds;
         FD_ZERO(&fds);
         FD_SET(fd,&fds);
         if (discovery>=0) FD_SET(discovery,&fds);
         struct timeval timeout={.tv_usec=(idle.enabled || panel_owned || millis()<idle.local_until) ? 40000 : 500000};
         int ready=select((discovery>fd ? discovery : fd)+1,&fds,NULL,NULL,&timeout);
-        if (ready<0) { svcSleepThread(1000000000); continue; }
+        if (ready<0) {
+            if (errno==EINTR) continue;
+            close(fd);
+            if (discovery>=0) close(discovery);
+            fd=discovery=-1;
+            retry=millis()+3000;
+            continue;
+        }
         if (!ready) continue;
         if (discovery>=0 && FD_ISSET(discovery,&fds)) discovery_reply(discovery);
         if (!FD_ISSET(fd,&fds)) continue;

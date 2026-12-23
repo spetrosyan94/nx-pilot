@@ -1,4 +1,4 @@
-# NX Pilot Desktop 0.8.0
+# NX Pilot Desktop 0.8.1
 
 Run `info` to check the running module after a USB update. A 0.7.3 or newer module reports `module_version` to the new client. An older module may return no version, shown as `null`. Use `--version` to check Desktop separately.
 
@@ -43,11 +43,15 @@ Run `python desktop/check_preview.py` with the desktop dependencies installed. I
 
 ## Publishing
 
-Push a version tag such as `0.8.0` or `v0.8.0` matching the Desktop version and a single `## 0.8.0` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+Push a version tag such as `0.8.1` or `v0.8.1` matching the Desktop version and a single `## 0.8.1` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
 
 ## Local control
 
-With module 0.8.0, press a Joy-Con button when NX Pilot has turned the panel off. The button may also reach the game. On detection, Pilot turns the panel on, detaches its virtual controller and pauses remote input for 15 seconds after the last local button press. This works with the automatic timer and temporary screen-off sessions. If the console does not report the button, use **Advanced settings → Return to Joy-Con** or `nx-pilot handoff`. It checks the panel and controller status. The screen preference stays unchanged.
+If NX Pilot has blanked the panel, press **− and + together** on the Joy-Con. The module checks the shortcut before filtering virtual buttons. Hold both briefly so they register in the same sample. The physical buttons can also reach the game. With **module 0.8.1 or later**, `nx-pilot input --key MINUS --key PLUS` reserves that combination for handoff and consumes the entire virtual input packet. On older modules it can send both buttons to the foreground app. Check `info` first.
+
+If the system relights a panel blanked by the automatic timer, the timer starts over. A socket startup failure triggers retries at three-second intervals. Neither feature wakes a sleeping Switch. To diagnose a black screen, check `info`, `display` and a fresh screenshot before assuming the system shut down.
+
+With module 0.8.0 or later, press a Joy-Con button when NX Pilot has turned the panel off. The button may also reach the game. On detection, Pilot turns the panel on, detaches its virtual controller and pauses remote input for 15 seconds after the last local button press. This works with the automatic timer and temporary screen-off sessions. If the console does not report the button, use **Advanced settings → Return to Joy-Con** or `nx-pilot handoff`. It checks the panel and controller status. The screen preference stays unchanged.
 
 **Restart Switch** requires confirmation. Finish transfers and saves, close all software, verify HOME and wait for any local pause to expire. The module requests a restart through spsm only if the process manager reports no application. The CLI equivalent is `nx-pilot reboot --confirm`. Add `--resume` to look for a reset of the paired console's uptime for about two minutes and save a fresh screenshot. Boot menus, Auto Start and network availability can prevent reconnection. Check the console before another attempt. Never automate repeated restarts.
 

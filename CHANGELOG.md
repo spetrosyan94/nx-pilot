@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.1
+
+- If NX Pilot turned off the screen, press **− on the left Joy-Con and + on the right Joy-Con together** to turn it back on and release the virtual controller. The [virtual shortcut](docs/desktop.md#local-control) also returns control without sending the buttons to the game.
+- When the system turns the screen back on after automatic blanking, NX Pilot starts a fresh 15-second timer.
+- The module retries failed socket setup and reopens its listeners after a network polling error. This does not wake a sleeping Switch.
+- [Update over USB](docs/install.md#english) and restart the module. Keep your pairing. See the [test notes](docs/device.md) for hardware coverage.
+
 ## 0.8.0
 
 - If NX Pilot turned off the screen, press a Joy-Con button to wake it. The module releases the virtual controller and pauses remote input for 15 seconds. Each detected Joy-Con press during the pause resets the timer. You can also choose **Return to Joy-Con** in Desktop.

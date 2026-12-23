@@ -2,6 +2,17 @@
 #include <assert.h>
 int main(void) {
     PilotIdle s={0};
+    assert(!handoff_chord(0x400) && !handoff_chord(0x800));
+    assert(handoff_chord(0xc00) && handoff_chord(0xc01));
+    assert(!system_relight(&s,500));
+    s.dark=true;
+    s.enabled=true;
+    assert(system_relight(&s,50000));
+    assert(!s.dark && idle_decide(&s,64999,true,0,true)==KEEP_PANEL);
+    assert(idle_decide(&s,65000,true,0,true)==BLANK_PANEL);
+    start_handoff(&s,65001);
+    assert(s.local_until==80001);
+    s=(PilotIdle){0};
     assert(idle_decide(&s,100000,true,0,true)==KEEP_PANEL);
     assert(idle_decide(&s,114999,true,0,true)==KEEP_PANEL);
     assert(idle_decide(&s,115000,true,0,true)==BLANK_PANEL);

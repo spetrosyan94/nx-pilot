@@ -9,6 +9,25 @@ typedef struct {
 enum { PILOT_IDLE_MS = 15000 };
 typedef enum { KEEP_PANEL, WAKE_PANEL, BLANK_PANEL } PanelDecision;
 
+// Check before filtering injected buttons. Both keys must be down in one sample.
+static inline bool handoff_chord(uint64_t buttons) {
+    const uint64_t pair=(1ULL<<10)|(1ULL<<11);
+    return (buttons & pair)==pair;
+}
+
+static inline void start_handoff(PilotIdle *s, uint64_t now) {
+    s->last_ms=now;
+    s->local_until=now+PILOT_IDLE_MS;
+}
+
+// A panel already lit by the system gets a new idle interval.
+static inline bool system_relight(PilotIdle *s, uint64_t now) {
+    if (!s->dark) return false;
+    s->dark=false;
+    s->last_ms=now;
+    return true;
+}
+
 // Only the FullKey/system stream can contain NX Pilot input. Never mask a
 // Joy-Con press just because the virtual pad happens to hold the same key.
 static inline uint64_t local_buttons(const PilotIdle *s, uint64_t now,
@@ -19,8 +38,7 @@ static inline uint64_t local_buttons(const PilotIdle *s, uint64_t now,
 
 static inline bool local_wake(PilotIdle *s, uint64_t now, bool leased, uint64_t buttons) {
     if (!buttons || !(leased || s->dark || now < s->local_until)) return false;
-    s->last_ms=now;
-    s->local_until=now+PILOT_IDLE_MS;
+    start_handoff(s,now);
     return true;
 }
 
