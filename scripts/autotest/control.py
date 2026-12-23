@@ -49,7 +49,12 @@ def exchange(sock, key, op, button=0, title=0):
     if rc:
         if op == 6 and rc == 1 and button == 0:
             raise RuntimeError('display unavailable: install and restart NX Pilot 0.3, then check lbl access')
-        raise RuntimeError(f'command {op} failed {rc:#x}, active {active:016x}')
+        message = f'command {op} failed {rc:#x}, active {active:016x}'
+        if op == 1 and len(data) == 24:
+            stage, attempts, timeout = struct.unpack_from('<III', data, 12)
+            name = {1: 'capsscInitialize', 2: 'JPEG capture', 3: 'JPEG size'}.get(stage, 'unknown')
+            message += f', stage {name}, attempts {attempts}, last timeout {timeout} ms'
+        raise RuntimeError(message)
     return active, data[12:]
 
 

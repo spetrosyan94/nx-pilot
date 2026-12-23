@@ -1,8 +1,14 @@
-# NX Pilot Desktop 0.7.1
+# NX Pilot Desktop 0.7.2
 
 [Install in 3 steps](install.md#english) · [Установка в 3 шага](install.md#русский)
 
 The packaged client includes Python, Qt, the USB libraries, an unpaired module template and overlay. All components use VERSION. No Docker or Python setup is required for end users. The [device report](device.md) covers removal, USB updates and preview on Switch hardware.
+
+## Screenshot retries
+
+In 0.7.2 the Switch module retries only JPEG reads that return `0xdcce`. The three timeouts add up to 1.7 seconds. A successful JPEG (including a black frame) ends the request. No button is repeated. The next command may wait while the module captures a frame. The CLI reports the failed stage, number of JPEG attempts and final timeout with a 0.7.2 module. A 0.7.1 module still returns the original error without details.
+
+[Update over USB](install.md#english), restart the module and keep the same pairing. To revert, restore the 0.7.1 module and overlay from the matching private backup as described below.
 
 ## First connection
 
@@ -35,7 +41,7 @@ Run `python desktop/check_preview.py` with the desktop dependencies installed. I
 
 ## Publishing
 
-Push a version tag such as `0.7.1` or `v0.7.1` matching the Desktop version and a single `## 0.7.1` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+Push a version tag such as `0.7.2` or `v0.7.2` matching the Desktop version and a single `## 0.7.2` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
 
 ## Screen off session
 

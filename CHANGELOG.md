@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2
+
+- On a slow frame, NX Pilot can now retry a screenshot without repeating controller input. If JPEG capture returns `0xdcce`, the Switch module raises the timeout from 200 ms to 500 ms, then to 1 second.
+- If capture still fails, the [client](docs/desktop.md) reports the stage, attempt count and last timeout. If the capture service fails to start, NX Pilot skips retries.
+- [Update the module and overlay over USB](docs/install.md#english) and restart the module. Keep your existing pairing. The longer timeouts can delay the next command. Their effect on capture reliability still needs a console test.
+
 ## 0.7.1
 
 - **Auto screen off (15s)** runs on Switch across games, HOME and DBI, even without a computer. Controller buttons wake the screen. The saved preference now applies outside test sessions.

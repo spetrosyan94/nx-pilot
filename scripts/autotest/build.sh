@@ -8,7 +8,7 @@ if [ ! -d "$dir/upstream" ]; then
     git clone --depth 1 --branch v2.5 https://github.com/olliz0r/sys-botbase.git "$dir/upstream"
 fi
 test "$(git -C "$dir/upstream" rev-parse HEAD)" = 45b6a6419624ed1a1f34aabc9f37336d5f130e61
-cp scripts/autotest/idle.h "$dir/bridge/source/"
+cp scripts/autotest/{idle,capture}.h "$dir/bridge/source/"
 cp scripts/autotest/bridge.c "$dir/bridge/source/main.c"
 cd "$dir"
 python3 - <<'PY'

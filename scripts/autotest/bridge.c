@@ -11,6 +11,7 @@
 #include "pair.h"
 #include "version.h"
 #include "idle.h"
+#include "capture.h"
 static const char pilot_version[] __attribute__((used,retain)) = "NX Pilot " PILOT_VERSION;
 
 u32 __nx_applet_type = AppletType_None;
@@ -238,14 +239,13 @@ static void serve(int fd) {
     if (rc) title = 0;
     if (cmd[0]==0) rc=0;
     else if (cmd[0]==1) {
-        rc=capsscInitialize();
-        if (!rc) {
-            static u8 jpg[0x80000] __attribute__((aligned(4096)));
-            rc=capsscCaptureJpegScreenShot(&n,jpg,sizeof(jpg),ViLayerStack_Default,200000000);
-            capsscExit();
-            if (rc || n>sizeof(jpg)) { n=0; if (!rc) rc=1; }
-            else memcpy(plain+12,jpg,n);
-        }
+        static u8 jpg[0x80000] __attribute__((aligned(4096)));
+        CaptureFailure failure;
+        rc=capture_frame(jpg,sizeof(jpg),&n,&failure);
+        if (rc) {
+            memcpy(plain+12,&failure,sizeof(failure));
+            n=sizeof(failure);
+        } else memcpy(plain+12,jpg,n);
     } else if (cmd[0]==2 && title==expected) {
         rc=input(cmd[1],NULL);
     } else if (cmd[0]==3) { detach(); rc=0; }
