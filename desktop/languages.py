@@ -20,10 +20,10 @@ RU = {
     'Remove NX Pilot from Switch…': 'Удалить NX Pilot со Switch…',
     'Return to Joy-Con': 'Вернуть управление Joy-Con',
     'Restart Switch…': 'Перезагрузить Switch…',
-    'Ready to connect  ·  Enable NX Pilot in Sysmodules and join the same Wi-Fi.':
-        'Включите NX Pilot в Sysmodules и подключите оба устройства к одной сети Wi-Fi.',
-    'Connect your Switch via USB and open DBI → Run MTP responder.':
-        'Подключите Switch по USB и выберите в DBI «Запустить MTP соединение».',
+    'Use USB to install or update NX Pilot. If already installed, enable it in Sysmodules → Dynamic and connect both devices to the same Wi-Fi network.':
+        'Для установки или обновления используйте USB. Если NX Pilot уже установлен, включите его в Sysmodules → Dynamic и подключите оба устройства к одной сети Wi-Fi.',
+    'Connect your Switch via USB. In DBI, select Run MTP responder.\nThen click Install / Update NX Pilot.':
+        'Подключите Switch по USB. В DBI выберите «Запустить MTP соединение».\nЗатем нажмите «Установить / обновить NX Pilot».',
     'Install NX Pilot or import your existing pair.bin first.':
         'Сначала установите NX Pilot или импортируйте файл pair.bin.',
     'Connecting to Switch…': 'Подключение к Switch…',
@@ -43,8 +43,12 @@ RU = {
     'Pair (pair.bin)': 'Ключ сопряжения (pair.bin)',
     'Remove the module, overlay, Auto Start and NX Pilot settings from the Switch? The computer keeps its key and a private backup.':
         'Удалить модуль, оверлей, автозапуск и настройки NX Pilot со Switch? Ключ и резервная копия останутся на компьютере.',
-    'Install or update the module and overlay? Your pairing and settings are preserved.':
-        'Установить или обновить модуль и оверлей? Сопряжение и настройки сохранятся.',
+    'Install the NX Pilot module and overlay on your Switch?':
+        'Установить модуль и оверлей NX Pilot на Switch?',
+    'If NX Pilot is running, stop it in Sysmodules and close the overlay. Your pairing and settings will be preserved.':
+        'Если NX Pilot запущен, остановите его в Sysmodules и закройте оверлей. Сопряжение и настройки сохранятся.',
+    'Connect your Switch via USB and select Run MTP responder in DBI. Then click Yes.':
+        'Подключите Switch по USB и выберите в DBI «Запустить MTP соединение». Затем нажмите «Да».',
     'Stop NX Pilot in Sysmodules, close the overlay and start DBI → Run MTP responder.':
         'Остановите NX Pilot в Sysmodules, закройте оверлей и выберите в DBI «Запустить MTP соединение».',
     'Restart the paired Switch? Close all applications and finish transfers first. You may need to select a boot option or start NX Pilot again.':
@@ -79,15 +83,17 @@ RU = {
 
 
 def translate(text, language):
+    match = re.fullmatch(r'Verified NX Pilot ([\d.]+)\. Exit DBI and restart NX Pilot in Sysmodules > Dynamic\.', text)
+    if match:
+        if language == 'ru':
+            return f'NX Pilot {match[1]} установлен и проверен. Выйдите из DBI и включите NX Pilot в Sysmodules → Dynamic.'
+        return f'Verified NX Pilot {match[1]}. Exit DBI and enable NX Pilot in Sysmodules → Dynamic.'
     if language != 'ru':
         return text
     if text.startswith('No paired Switch replied.'):
         return 'Switch не отвечает. Проверьте модуль и подключение по локальной сети.'
     if text.startswith('Private backup: '):
         return RU['Private backup'] + text[len('Private backup'):]
-    match = re.fullmatch(r'Verified NX Pilot ([\d.]+)\. Exit DBI and restart NX Pilot in Sysmodules > Dynamic\.', text)
-    if match:
-        return f'NX Pilot {match[1]} установлен и проверен. Закройте DBI и перезапустите NX Pilot в Sysmodules → Dynamic.'
     return RU.get(text, text)
 
 

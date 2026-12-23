@@ -11,6 +11,8 @@ Choose a [skill and example prompt](docs/prompts.md) for setup, testing, diagnos
 - Run `./nx-pilot detach` after manual input. An authorized test includes closing and restarting the target game as needed, without separate permission. Follow the [recovery procedure](docs/agents.md#завершение-прогона) on timeout or a persistent black screen. Verify HOME and the close dialog before confirming. Leave other sessions and save files alone.
 - Respect the console display preference. Read it at test start and leave the setting untouched. USB access does not confirm network control.
 
+A saved key can outlive the module. Follow [first installation](docs/install.md#english) when setting up a new Switch. Describe USB installation and Wi-Fi connection separately.
+
 ## File transfer
 
 Read docs/setup.md before updates. Respect Transfer on the console. For FTP use --ftp-port for pull, install-display and audio-setup. The installer verifies a local rollback copy before replacing a known overlay. Close DBI FTP after the operation, including failed transfers. Never upload the paired module or keys over FTP.

@@ -16,23 +16,47 @@ app = QApplication([])
 with tempfile.TemporaryDirectory() as folder:
     root = Path(folder)
     key = root/'pair.bin'
-    key.touch()
-    window = Pilot('test', root, key)
-    window.show()
-    assert not window.timer.isActive()
-    ru, en = window.flags.buttons()
-    for button in (en, ru):
-        button.click()
-        assert window.flags.checkedButton() == button and not button.icon().isNull()
-    assert window.preview_button.text() == 'Показать экран Switch'
-    assert 'Включите' in window.status.text()
-    window.more.click()
-    assert 'Дополнительные' in window.more.text()
     inspected = []
     def cancel():
         box = app.activeModalWidget()
         inspected.append((box.button(QMessageBox.Yes).text(), box.defaultButton().text(), box.text()))
         box.reject()
+    for paired in (False, True):
+        if paired:
+            key.write_bytes(bytes(64))
+        window = Pilot('test', root, key)
+        window.show()
+        assert not window.timer.isActive()
+        ru, en = window.flags.buttons()
+        for button, yes, dismiss, action, condition in (
+                (en, 'Yes', 'Cancel', 'Install / Update NX Pilot', 'If NX Pilot is running'),
+                (ru, 'Да', 'Отмена', 'Установить / обновить NX Pilot', 'Если NX Pilot запущен')):
+            button.click()
+            app.processEvents()
+            assert window.flags.checkedButton() == button and not button.icon().isNull()
+            hint = window.status.text()
+            assert 'USB' in hint and ('Wi-Fi' in hint) == paired
+            assert ('Sysmodules' in hint) == paired
+            if not paired:
+                assert action in hint and 'DBI' in hint and 'MTP' in hint
+            QTimer.singleShot(0, cancel)
+            window.start('install-module')
+            positive, default, text = inspected.pop()
+            assert (positive,default) == (yes,dismiss)
+            assert 'DBI' in text and 'USB' in text and 'MTP' in text and yes in text
+            assert ('Sysmodules' in text) == paired and (condition in text) == paired
+            assert not window.proc.program() and key.is_file() == paired
+        if not paired:
+            window.close()
+    assert window.preview_button.text() == 'Показать экран Switch'
+    window.more.click()
+    assert 'Дополнительные' in window.more.text()
+    QTimer.singleShot(0, cancel)
+    window.start('remove-switch')
+    assert 'Остановите NX Pilot' in inspected.pop()[2]
+    verified = 'Verified NX Pilot 0.9.1. Exit DBI and restart NX Pilot in Sysmodules > Dynamic.'
+    assert 'enable NX Pilot' in result_message('install-module', verified, False, 'en')
+    assert 'включите NX Pilot' in result_message('install-module', verified, False, 'ru')
     QTimer.singleShot(0, cancel)
     window.start('reboot')
     assert inspected[0][:2] == ('Да', 'Отмена')

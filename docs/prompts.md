@@ -14,6 +14,10 @@ Replace the bracketed text with your local paths or test goal.
 | [Benchmark](../.agents/skills/nx-pilot-benchmark/SKILL.md) | Compare [run A] and [run B] over [same scene]. Show measured changes and missing data. |
 | [Recovery](../.agents/skills/nx-pilot-recovery/SKILL.md) | Stop automated input and return control to my Joy-Con. Verify the result. |
 
+## Setup prompt
+
+> Help me check whether NX Pilot is installed or only the pairing key remains. Explain the next step in my Desktop language. Do not install anything or change pairing.
+
 ## Diagnostics prompts
 
 - Summarize [sys-clk CSV] and [frame CSV] offline. Check the time range, missing frames and clock changes before comparing the results.

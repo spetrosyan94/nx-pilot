@@ -1,4 +1,4 @@
-# NX Pilot 0.9.0
+# NX Pilot 0.9.1
 
 **Pair your Switch once. Run a calibrated test with one prompt.**
 
@@ -26,11 +26,13 @@ With a calibrated plan, replace the path below with yours.
 
 [Record a run or analyze local files](docs/diagnostics.md#commands-in-090) from the command line. On macOS, Windows and Linux, Desktop can summarize sys-clk exports and frame timestamps or check which system reports match a run.
 
-Experimental live sampling requires module 0.9.0. It reports physical memory pools and core 3 activity. See the [plan for live game FPS and GPU monitoring](docs/diagnostics.md).
+Experimental live sampling requires module 0.9.0 or later. It reports physical memory pools and core 3 activity. See the [plan for live game FPS and GPU monitoring](docs/diagnostics.md).
 
 [Watch a 32-second demo](https://boosty.to/solidhard1/posts/61bba97b-f61f-4e6f-9aa1-2062ceee0c59) · [GBAtemp discussion](https://gbatemp.net/posts/10971312/) · [Support NX Pilot on Boosty](https://boosty.to/solidhard1)
 
 ## Desktop
+
+For a [first install](docs/install.md#english), connect via USB and start DBI’s MTP responder. After verification, enable NX Pilot in Sysmodules → Dynamic and connect over Wi-Fi. Existing users only need to update Desktop for the new instructions.
 
 Use the Russian or US flag to change languages. Press **− and + together** or use [Return to Joy-Con](docs/desktop.md#local-control) to restore the screen and release virtual input. See [screenshot retries](docs/desktop.md#screenshot-retries) for capture timeouts.
 
@@ -110,7 +112,7 @@ For the graphical installer, see [Desktop](docs/desktop.md). The commands below 
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-git clone --branch 0.9.0 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.9.1 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ```

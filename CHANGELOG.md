@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.1
+
+- The [first install](docs/install.md#english) now starts with USB and DBI in both English and Russian. Desktop shows when to enable NX Pilot after it verifies the installation.
+- With a saved key, Desktop explains both USB installation and Wi-Fi connection. The dialog reminds you to stop NX Pilot if it’s running.
+- The [diagnostics plan](docs/diagnostics.md) separates available commands from measurements that still need a console test.
+
+**Update Desktop only.** Keep your existing Switch module, overlay and pairing. The [sleep issue](https://github.com/spetrosyan94/nx-pilot/issues/1) remains open.
+
 ## 0.9.0
 
 - Collect [system reports](docs/diagnostics.md#system-reports) with `pull --system-only`, even without Ounce2NX. Use `diagnostics AFTER --baseline BEFORE` to skip files already in an earlier archive. Add `--run FILE` to check report times and title IDs.

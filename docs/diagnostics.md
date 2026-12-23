@@ -2,7 +2,13 @@
 
 The Switch returns counters on request. Desktop calculates measurements and saves local files. An agent checks the scene, compares runs and investigates causes. No background recorder, database or charts.
 
-| Measurement | First implementation | Next check |
+## Status in 0.9.1
+
+**Available on the computer since 0.9.0.** The CLI imports sys-clk and frame CSVs, calculates FPS and frame time percentiles, and skips known reports by hash and labels the rest by time and title ID. Commands and file formats are listed below. Version 0.9.1 updates setup instructions only. The installed 0.9.0 module can stay in place.
+
+**Implemented, awaiting console verification.** The module returns 96 bytes of counters per request. Desktop records JSONL and computes physical memory usage and load on core 3. Host tests used simulated counters. Accuracy, overhead and behavior during controller handoff still need hardware checks. The system report collector also needs an end-to-end DBI test without an Ounce2NX directory.
+
+| Measurement | Available now | Next check |
 | --- | --- | --- |
 | CPU load per core | Idle ticks on core 3 only, including system activity | Test a separate build with access to cores 0–2 and measure scheduling overhead |
 | GPU load | Planned | Test a bounded nvdrv buffer and compare memory before enabling polling |
@@ -16,6 +22,14 @@ The Switch returns counters on request. Desktop calculates measurements and save
 | System errors | Collect Atmosphère reports through DBI and match local evidence | Check clock skew, restarts and multiple launches |
 | Fan | Planned | Distinguish PWM duty from measured RPM |
 | Run history and clock comparisons | Separate local files per run | Compare equal scenes with measured clocks, power mode and temperature recorded |
+
+## Next steps in order
+
+1. Validate `metrics`, `monitor`, `benchmark` and `pull --system-only` on a free Switch. For a 60-second run check 61 samples, the initial null CPU reading, stable PID, timestamps and controller release. Compare a game without Ounce2NX with a separate instrumented test. Verify the report window and clock offset.
+2. Measure the cost of sampling before adding sources. Compare a stopped module, an idle module and an active session. Check memory recovery and responsiveness after repeated starts and stops.
+3. Evaluate opt-in access to cores 0–2, then clock and temperature sources. Keep targets separate from measured rates. Compare stock and existing custom profiles without changing settings automatically.
+4. Validate a read-only frame source on compatible games. Require continuous frame numbers before reporting lows or stalls. Investigate missing frames and lost connections separately.
+5. Test GPU monitoring in isolation. Check transfer memory and service shutdown before deciding whether to include it. Evaluate fan data separately.
 
 Hardware acceptance requires repeated runs with the module stopped, idle and sampling on the same route. Compare free physical memory, CPU time, frame pacing, input and handoff. Keep other components fixed. Stop on unexplained stalls. Avoid sleep tests on affected consoles.
 
@@ -39,7 +53,7 @@ monitor --duration 60 --output scene.jsonl
 benchmark --duration 180 --output run.jsonl
 ```
 
-These experimental commands require the 0.9.0 module. Check its version with `info`. Use a fresh screen to confirm the scene before and after recording. HOME can keep a suspended title. Use one client at a time. Stop with Ctrl+C before returning control. No new worker or service runs between requests.
+These experimental commands require module 0.9.0 or later. Check its version with `info`. Use a fresh screen to confirm the scene before and after recording. HOME can keep a suspended title. Use one client at a time. Stop with Ctrl+C before returning control. No new worker or service runs between requests.
 
 - `metrics` returns one snapshot, so `cpu_pct` is always null. Use `monitor` or `benchmark` for CPU load.
 - `monitor` streams JSONL. `benchmark` prints a JSON summary with count, minimum, maximum and mean of available values. Both sample at the start and then once a second for 1–3600 seconds. Optional `--output` writes raw JSONL and refuses to overwrite files. A failed command may leave a partial recording. Check exit status and sample count.

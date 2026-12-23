@@ -1,6 +1,6 @@
-# NX Pilot Desktop 0.9.0
+# NX Pilot Desktop 0.9.1
 
-[Diagnostics commands](diagnostics.md) use the same pairing as Desktop. Live sampling requires module 0.9.0. Offline commands run without a Switch.
+[Diagnostics commands](diagnostics.md) use the same pairing as Desktop. Live sampling requires module 0.9.0 or later. Offline commands run without a Switch.
 
 Use the two flags beside the version number to switch between Russian and English. Desktop starts in Russian on Russian-language systems and in English elsewhere. It saves your choice in `~/.nx-pilot/desktop.ini`. Native file picker controls follow the operating system. CLI output and low-level diagnostics keep their original language.
 
@@ -17,6 +17,8 @@ Since 0.7.2 the Switch module retries only JPEG reads that return `0xdcce`. The 
 [Update over USB](install.md#english), restart the module and keep the same pairing. To revert, restore the previous module and overlay from the matching private backup as described below.
 
 ## First connection
+
+Desktop uses the local pairing file to choose a hint. The key can remain after removal. If the module is missing, install it over USB. If it is already running, stop it and close the overlay before updating. For the previous wording, reopen Desktop 0.9.0 with the same pairing.
 
 1. Extract the **entire** Windows ZIP and launch nx-pilot.exe, open NX Pilot.app on macOS, or mark NX-Pilot.AppImage executable on Linux. These are development builds without publisher signing or notarization. Linux needs a graphical session and the system libraries for Qt and AppImage.
 2. **Already paired?** Choose **Advanced settings → Import pair.bin** and select the original build/autotest/pair.bin. Skip installation. If Desktop already has a key, skip import. Keep your old project and backups.
@@ -47,7 +49,7 @@ Run `python desktop/check_preview.py` with the desktop dependencies installed. I
 
 ## Publishing
 
-Push a version tag such as `0.9.0` or `v0.9.0` matching the Desktop version and a single `## 0.9.0` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+Push a version tag such as `0.9.1` or `v0.9.1` matching the Desktop version and a single `## 0.9.1` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
 
 ## Local control
 

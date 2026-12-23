@@ -107,8 +107,10 @@ class Pilot(QWidget):
         self.reader.finished.connect(self.show_frame)
         self.reader.errorOccurred.connect(self.reader_error)
         self.status = QLabel()
-        self.set_status('Ready to connect  ·  Enable NX Pilot in Sysmodules and join the same Wi-Fi.'
-                             if key.exists() else 'Connect your Switch via USB and open DBI → Run MTP responder.')
+        self.set_status(
+            'Use USB to install or update NX Pilot. If already installed, enable it in Sysmodules → Dynamic and connect both devices to the same Wi-Fi network.'
+            if key.is_file() else
+            'Connect your Switch via USB. In DBI, select Run MTP responder.\nThen click Install / Update NX Pilot.')
         self.status.setObjectName('hint')
         self.status.setWordWrap(True)
         self.status.setAlignment(Qt.AlignCenter)
@@ -251,10 +253,15 @@ class Pilot(QWidget):
         args = [cmd]
         if cmd in ('install-module','remove-switch'):
             remove = cmd == 'remove-switch'
-            message = ('Remove the module, overlay, Auto Start and NX Pilot settings from the Switch? '
-                       'The computer keeps its key and a private backup.' if remove else
-                       'Install or update the module and overlay? Your pairing and settings are preserved.')
-            message += '\n\nStop NX Pilot in Sysmodules, close the overlay and start DBI → Run MTP responder.'
+            if remove:
+                message = ('Remove the module, overlay, Auto Start and NX Pilot settings from the Switch? '
+                           'The computer keeps its key and a private backup.')
+                message += '\n\nStop NX Pilot in Sysmodules, close the overlay and start DBI → Run MTP responder.'
+            else:
+                message = 'Install the NX Pilot module and overlay on your Switch?'
+                if self.key.is_file():
+                    message += '\n\nIf NX Pilot is running, stop it in Sysmodules and close the overlay. Your pairing and settings will be preserved.'
+                message += '\n\nConnect your Switch via USB and select Run MTP responder in DBI. Then click Yes.'
             if not self.confirm('Remove NX Pilot' if remove else 'Install / Update NX Pilot',
                                     message):
                 return
