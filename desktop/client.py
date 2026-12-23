@@ -51,6 +51,7 @@ def command():
         print('NX Pilot',VERSION)
         print('Install: install-module | install-sd ROOT | import-pair FILE | install-display')
         print('Control: find info screen watch run input press detach title display session handoff unlock reboot --confirm [--resume] orbitals')
+        print('Diagnostics: metrics monitor benchmark diagnostics')
         print('Files: status games pull compare ftp-open ftp-close audio audio-setup audio-report')
     elif action == '--version':
         print('NX Pilot', VERSION)
@@ -74,6 +75,9 @@ def command():
         print('Verified. Eject the card safely. Enable NX Pilot in Sysmodules → Dynamic.')
     elif action == 'import-pair':
         import_key(Path(sys.argv[2]))
+    elif action in ('metrics','monitor','benchmark','diagnostics'):
+        import pilot_metrics
+        pilot_metrics.main()
     elif action in ('status','games','pull','compare'):
         pilot_logs.main()
     elif action in ('audio','audio-setup','audio-report','install-display'):

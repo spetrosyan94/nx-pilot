@@ -1,4 +1,6 @@
-# NX Pilot Desktop 0.8.8
+# NX Pilot Desktop 0.9.0
+
+[Diagnostics commands](diagnostics.md) use the same pairing as Desktop. Live sampling requires module 0.9.0. Offline commands run without a Switch.
 
 Use the two flags beside the version number to switch between Russian and English. Desktop starts in Russian on Russian-language systems and in English elsewhere. It saves your choice in `~/.nx-pilot/desktop.ini`. Native file picker controls follow the operating system. CLI output and low-level diagnostics keep their original language.
 
@@ -45,7 +47,7 @@ Run `python desktop/check_preview.py` with the desktop dependencies installed. I
 
 ## Publishing
 
-Push a version tag such as `0.8.8` or `v0.8.8` matching the Desktop version and a single `## 0.8.8` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+Push a version tag such as `0.9.0` or `v0.9.0` matching the Desktop version and a single `## 0.9.0` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
 
 ## Local control
 

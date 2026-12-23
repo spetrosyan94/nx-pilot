@@ -145,10 +145,10 @@ def transfer_preference(c):
     return 'invalid'
 
 
-def archive(c, game=None):
+def archive(c, game=None, system_only=False):
     root = LOGS / datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     root.mkdir(parents=True,mode=0o700)
-    games = [n for n in c.list(GAMES) if valid(n) and c.is_dir(GAMES+'/'+n+'/logs')]
+    games = [] if system_only or not c.is_dir(GAMES) else [n for n in c.list(GAMES) if valid(n) and c.is_dir(GAMES+'/'+n+'/logs')]
     if game and game not in games:
         raise ValueError('No such game log directory')
     dirs = list(SYSTEM)+[GAMES+'/'+n+'/logs' for n in games if not game or n==game]
@@ -169,7 +169,21 @@ def archive(c, game=None):
             tmp.rename(dest)
             with dest.open('rb') as f:
                 manifest[remote]=hashlib.file_digest(f,'sha256').hexdigest()
-    for folder in dirs: copy(folder,4)
+    directories={}
+    for folder in dirs:
+        if not c.is_dir(folder):
+            directories[folder]='missing'
+            continue
+        if system_only:
+            (root/folder.lstrip('/')).mkdir(parents=True,exist_ok=True)
+        count=len(manifest)
+        copy(folder,4)
+        directories[folder]='copied' if len(manifest)>count else 'empty'
+    if system_only:
+        data=dict(files=manifest,directories=directories)
+        (root/'summary.json').write_text(json.dumps(data,indent=2),encoding='utf8')
+        print(json.dumps(dict(archive=str(root),files=len(manifest),directories=directories)))
+        return
     results={}
     for name in games:
         folder=root/GAMES.lstrip('/')/name/'logs'
@@ -215,7 +229,7 @@ def transfer(args):
         if args.ftp_port is not None and args.action!='status' and transfer_preference(c)!='ftp':
             raise ValueError('Select FTP in the NX Pilot overlay before reading logs')
         if args.action=='pull':
-            archive(c,args.game)
+            archive(c,args.game,args.system_only)
         elif args.action=='games':
             print(*[n for n in c.list(GAMES) if valid(n) and c.is_dir(GAMES+'/'+n)],sep='\n')
         else:
@@ -231,7 +245,10 @@ def main():
     for name in ('status','games','pull'):
         p = sub.add_parser(name)
         p.add_argument('--wait', type=int, default=0)
-        p.add_argument('--game')
+        selection = p.add_mutually_exclusive_group()
+        selection.add_argument('--game')
+        if name == 'pull':
+            selection.add_argument('--system-only',action='store_true')
         p.add_argument('--ftp-port',type=int)
     sub.add_parser('compare').add_argument('runs', nargs='+',type=Path)
     args = parser.parse_args()

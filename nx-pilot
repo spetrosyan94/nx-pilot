@@ -22,7 +22,11 @@ case "${1:-}" in
   ./nx-pilot orbitals [--ftp-port PORT] [--watch-seconds N]  Run the calibrated Orbitals test cycle
   ./nx-pilot ftp-open              Open DBI FTP for agent calibration on a trusted LAN
   ./nx-pilot ftp-close             Stop FTP on a verified DBI screen
-  ./nx-pilot pull [--game NAME] [--ftp-port PORT]  Archive logs from DBI
+  ./nx-pilot metrics               Read memory pools and raw idle ticks
+  ./nx-pilot monitor --duration 60 Record one sample per second
+  ./nx-pilot benchmark --duration 180  Summarize memory and core 3 load
+  ./nx-pilot diagnostics ARCHIVE   List local system reports
+  ./nx-pilot pull [--game NAME | --system-only] [--ftp-port PORT]  Archive logs from DBI
   ./nx-pilot detach                Disconnect the virtual controller
   ./nx-pilot handoff               Release virtual input and light the panel
   ./nx-pilot unlock --lock-dir DIR Match the calibrated entrance screens
@@ -55,6 +59,7 @@ case "${1:-}" in
     ftp-open|ftp-close)
         [ "$#" = 1 ] || exit 2
         exec .venv/bin/python scripts/autotest/orbitals.py --"${1#ftp-}"-ftp ;;
+    metrics|monitor|benchmark|diagnostics) exec .venv/bin/python scripts/pilot_metrics.py "$@" ;;
     audio-report) shift; exec .venv/bin/python scripts/audio_report.py "$@" ;;
     audio-setup) shift; exec .venv/bin/python scripts/pilot_audio.py --setup "$@" ;;
     audio) shift; exec .venv/bin/python scripts/pilot_audio.py "$@" ;;

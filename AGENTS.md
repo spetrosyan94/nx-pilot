@@ -15,6 +15,10 @@ Choose a [skill and example prompt](docs/prompts.md) for setup, testing, diagnos
 
 Read docs/setup.md before updates. Respect Transfer on the console. For FTP use --ftp-port for pull, install-display and audio-setup. The installer verifies a local rollback copy before replacing a known overlay. Close DBI FTP after the operation, including failed transfers. Never upload the paired module or keys over FTP.
 
+## Diagnostics
+
+Use [the command guide](docs/diagnostics.md) for system counters, CSV benchmarks and report matching. Prefer offline files when available. Keep measurements separate from your interpretation. Stop live sampling before handoff or another client session.
+
 ## Audio analysis
 
 Read docs/audio.md. Respect the separate overlay preference. The Orbitals runner starts its own listener. Check a short 15–20 second sample of a cinematic before testing gameplay. Distinguish source silence, missing packets and suspected gaps. Use only a verified screen and title for any input. A packet never authorizes a button press. Keep endpoint files, telemetry and local reports private.

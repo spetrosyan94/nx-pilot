@@ -17,6 +17,12 @@ with tempfile.TemporaryDirectory() as folder:
     assert b'Desktop dependencies' in run('--self-test')
     for cmd in ('orbitals','install-display','audio','pull','run','session','reboot','unlock','handoff'):
         assert b'usage:' in run(cmd, '--help'), cmd
+    for cmd in ('metrics','monitor','benchmark','diagnostics'):
+        assert b'usage:' in run(cmd, '--help'), cmd
+    frames = home/'sample frames.csv'
+    frames.write_text('frame,timestamp_ns\n0,0\n1,20000000\n')
+    assert b'"fps": 50.0' in run('benchmark','--frames',frames)
+    assert b'"reports": []' in run('diagnostics',home)
     run('reboot',success=False)
     card = home/'card'
     contents = card/'atmosphere/contents'

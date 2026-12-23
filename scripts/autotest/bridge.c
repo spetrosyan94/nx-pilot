@@ -409,6 +409,25 @@ static void serve(int fd) {
         memcpy(plain+12,&tick,sizeof(tick));
         n=sizeof(tick);
         rc=0;
+    } else if (cmd[0]==9 && cmd[1]==1 && !expected) {
+        // Return PM failures unchanged unless there is no application.
+        if (!rc || no_application) {
+            // v1: PID, ticks, idle counter on the current core, total/used per pool.
+            // No service sessions, thread migration, heap allocation or input lease.
+            u64 sample[12]={no_application ? 0 : pid, armGetSystemTick(),
+                            svcGetCurrentProcessorNumber(), 0};
+            if (R_FAILED(svcGetInfo(&sample[3],InfoType_IdleTickCount,INVALID_HANDLE,-1)))
+                sample[3]=UINT64_MAX;
+            for (unsigned pool=0;pool<4;pool++) {
+                u64 *pair_bytes=&sample[4+2*pool];
+                if (R_FAILED(svcGetSystemInfo(pair_bytes,0,INVALID_HANDLE,pool)) ||
+                    R_FAILED(svcGetSystemInfo(pair_bytes+1,1,INVALID_HANDLE,pool)))
+                    pair_bytes[0]=pair_bytes[1]=UINT64_MAX;
+            }
+            memcpy(plain+12,sample,sizeof(sample));
+            n=sizeof(sample);
+            rc=0;
+        }
     } else rc=1;
     memcpy(plain,&rc,4);
     memcpy(plain+4,&title,8);

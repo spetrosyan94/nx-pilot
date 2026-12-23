@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0
+
+- Collect [system reports](docs/diagnostics.md#system-reports) with `pull --system-only`, even without Ounce2NX. Use `diagnostics AFTER --baseline BEFORE` to skip files already in an earlier archive. Add `--run FILE` to check report times and title IDs.
+- Run [offline benchmarks](docs/diagnostics.md#offline-benchmarks) on macOS, Windows or Linux with a sys-clk export or your own frame timestamps.
+- Try [live sampling](docs/diagnostics.md#live-samples) with `metrics`, `monitor` and `benchmark`. Desktop calculates free memory by pool and CPU load on core 3. These commands do not capture game FPS or GPU load.
+
+**Upgrade** — Update Desktop for offline analysis and system report collection. Only live sampling requires module 0.9.0. Desktop calculations passed host tests. Live sampling still needs a console test. The [sleep issue](https://github.com/spetrosyan94/nx-pilot/issues/1) remains open.
+
 ## 0.8.8
 
 - Use [five agent skills and short prompts](docs/prompts.md) to check pairing, run a calibrated test, inspect logs, compare runs and return control to the player.

@@ -1,4 +1,4 @@
-# NX Pilot 0.8.8
+# NX Pilot 0.9.0
 
 **Pair your Switch once. Run a calibrated test with one prompt.**
 
@@ -20,7 +20,13 @@ With a calibrated plan, replace the path below with yours.
 
 > Run my-plan.json once and show the last confirmed screen.
 
-[Five skills and copyable prompts](docs/prompts.md) cover setup, testing, diagnostics, benchmarking and recovery. They ship in the repository. If you already use 0.8.7, keep your Switch module and overlay.
+[Five skills and copyable prompts](docs/prompts.md) cover setup, testing, diagnostics, benchmarking and recovery. You can keep your existing pairing.
+
+## Diagnostics without Ounce2NX
+
+[Record a run or analyze local files](docs/diagnostics.md#commands-in-090) from the command line. On macOS, Windows and Linux, Desktop can summarize sys-clk exports and frame timestamps or check which system reports match a run.
+
+Experimental live sampling requires module 0.9.0. It reports physical memory pools and core 3 activity. See the [plan for live game FPS and GPU monitoring](docs/diagnostics.md).
 
 [Watch a 32-second demo](https://boosty.to/solidhard1/posts/61bba97b-f61f-4e6f-9aa1-2062ceee0c59) · [GBAtemp discussion](https://gbatemp.net/posts/10971312/) · [Support NX Pilot on Boosty](https://boosty.to/solidhard1)
 
@@ -44,6 +50,7 @@ The command examples below use the source checkout. To use the installed app and
 | Register the computer for audio analysis | ✓ | ✓ FTP |
 | Install the paired background module | ✓ | — |
 | View the screen and send controller input | — | ✓ NX Pilot |
+| Sample memory pools and core 3 activity | — | ✓ NX Pilot 0.9.0 |
 | Monitor sound, FPS and free memory in a compatible Ounce2NX build | — | ✓ UDP |
 
 **After pairing**, you can run a calibrated test and retrieve its files without a cable. Select **FTP** on the Switch and follow the [Wi-Fi guide](docs/testing.md#ftp). USB is the default for file transfers. Control and live monitoring use Wi-Fi in both modes. Use a trusted LAN. DBI FTP can expose the SD card to other devices and audio metrics are unencrypted.
@@ -103,7 +110,7 @@ For the graphical installer, see [Desktop](docs/desktop.md). The commands below 
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-git clone --branch 0.8.8 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.9.0 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ```
