@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.3
+
+- **Auto screen off** now waits 20 seconds. The 15-second pause for remote input after you take control stays the same.
+- When the timer has turned the screen off, NX Pilot checks for a flash in DBI during virtual input and for one second afterward. It turns the screen back off if needed. You may still see a brief flash.
+- [Update Desktop, the module and the overlay](docs/install.md#english), then restart the module. Run `display` to check the [timer](docs/desktop.md#screen-off-session).
+
 ## 0.8.2
 
 - The Switch overlay now shows how to turn the screen back on just above **Auto screen off (15s)**. Press **− and + together** while the Switch is awake.

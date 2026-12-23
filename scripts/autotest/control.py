@@ -286,8 +286,8 @@ def discover(key):
 def display(call, action='status'):
     state, owned = struct.unpack('<II', call(6, {'status':0,'off':1,'on':2,'renew':3}[action])[1])
     result = {'panel': ('off','on','enabling','disabling')[state], 'leased': owned == 1}
-    if owned == 2:
-        result['auto_off_seconds'] = 15
+    if owned in (2,20):
+        result['auto_off_seconds'] = 15 if owned == 2 else owned
     return result
 
 
@@ -391,7 +391,7 @@ def maintained_display(call, enabled, *, interval=1):
 def hold_display(call, seconds):
     with maintained_display(call,True) as send:
         if send is call:
-            print('Auto screen off runs locally on Switch (15s)')
+            print('Auto screen off runs locally on Switch')
             return
         print('Screen off session active',flush=True)
         until = time.monotonic()+seconds

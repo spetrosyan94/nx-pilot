@@ -66,7 +66,7 @@ public:
             list->addItem(item);
         };
         list->addItem(new tsl::elm::CategoryHeader("Screen on: press - and + together"));
-        add("Auto screen off (15s)", screen, "On", "Off");
+        add("Auto screen off (20s)", screen, "On", "Off");
         add("Transfer", transfer, "FTP", "USB");
         add("Audio analysis", audio, "On", "Off");
         frame->setContent(list);

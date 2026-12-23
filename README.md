@@ -1,6 +1,6 @@
 ![NX Pilot • On-device testing](docs/cover.png)
 
-# NX Pilot 0.8.2
+# NX Pilot 0.8.3
 
 When NX Pilot blanks the screen, press **− and + together** or use [Return to Joy-Con](docs/desktop.md#local-control) to release virtual input and turn the screen back on. Update the Switch module and overlay over USB first.
 
@@ -38,7 +38,7 @@ The command examples below use the source checkout. To use the installed app and
 
 | Setting | When it takes effect |
 | --- | --- |
-| **Auto screen off (15s)** | The Switch turns its panel off after 15 seconds without a button press. Press a controller button to wake it. Works offline in HOME, DBI and games. [Update the module and overlay](docs/desktop.md#screen-off-session). |
+| **Auto screen off (20s)** | The Switch turns its panel off after 20 seconds without a button press. Press a controller button to wake it. Works offline in HOME, DBI and games. [Update the module and overlay](docs/desktop.md#screen-off-session). |
 | **Transfer** | Choose USB or FTP for DBI. The switch does not start a server. Use the matching client command. |
 | **Audio analysis** | At the next launch of a [compatible build](integrations/o2nx/README.md). Off by default. |
 
@@ -46,7 +46,7 @@ The command examples below use the source checkout. To use the installed app and
 
 [Live analysis](docs/audio.md) distinguishes **Active** (at least −36 dBFS), **Weak** (−60 to below −36 dBFS), **Silent** (quiet buffers), **Stalled** (writes stopped) and **Unknown** (insufficient data). It flags possible interruptions. A signal does not confirm speaker output. Only counters leave the console. No audio is recorded.
 
-Desktop 0.8.2 reads legacy data and [updated Ounce2NX builds](integrations/o2nx/README.md). Rebuild each compatible port with both headers to exclude constant offsets from its signal level. Existing installations work for audio. The local display timer requires the updated module and overlay.
+Desktop 0.8.3 reads legacy data and [updated Ounce2NX builds](integrations/o2nx/README.md). Rebuild each compatible port with both headers to exclude constant offsets from its signal level. Existing installations work for audio. The local display timer requires the updated module and overlay.
 
 ### Collect logs and frame dumps
 
@@ -89,7 +89,7 @@ For the graphical installer, see [Desktop](docs/desktop.md). The commands below 
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-git clone --branch 0.8.2 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.8.3 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ```

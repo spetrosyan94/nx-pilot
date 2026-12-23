@@ -30,6 +30,12 @@ class DisplayTest(unittest.TestCase):
         c.Image.new('RGB',(320,180),'black' if self.dark else 'white').save(buf,'JPEG')
         return 0,buf.getvalue()
 
+    def test_timer_versions(self):
+        for marker, seconds in [(0,None),(1,None),(2,15),(20,20)]:
+            state=c.display(Mock(return_value=(0,struct.pack('<II',1,marker))))
+            self.assertEqual(state.get('auto_off_seconds'),seconds)
+            self.assertEqual(state['leased'],marker==1)
+
     def test_setting_requires_exact_marker(self):
         card=Mock()
         card.size.return_value=None

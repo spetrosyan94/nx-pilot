@@ -3,10 +3,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 typedef struct {
-    uint64_t last_ms, ignore_until, injected, local_until;
+    uint64_t last_ms, ignore_until, injected, local_until, remote_until;
     bool enabled, dark;
 } PilotIdle;
-enum { PILOT_IDLE_MS = 15000 };
+enum { PILOT_IDLE_MS = 20000, PILOT_LOCAL_MS = 15000 };
 typedef enum { KEEP_PANEL, WAKE_PANEL, BLANK_PANEL } PanelDecision;
 
 // Check before filtering injected buttons. Both keys must be down in one sample.
@@ -17,12 +17,13 @@ static inline bool handoff_chord(uint64_t buttons) {
 
 static inline void start_handoff(PilotIdle *s, uint64_t now) {
     s->last_ms=now;
-    s->local_until=now+PILOT_IDLE_MS;
+    s->local_until=now+PILOT_LOCAL_MS;
+    s->remote_until=0;
 }
 
 // A panel already lit by the system gets a new idle interval.
 static inline bool system_relight(PilotIdle *s, uint64_t now) {
-    if (!s->dark) return false;
+    if (!s->dark || now < s->remote_until) return false;
     s->dark=false;
     s->last_ms=now;
     return true;

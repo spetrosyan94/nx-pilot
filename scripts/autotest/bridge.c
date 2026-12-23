@@ -121,7 +121,7 @@ static void idle_poll(void) {
     if (takeover) release_requested=true;
     if (panel_owned && !takeover) return;
     // Avoid an lbl round trip on every HID sample. Probe after system wakes.
-    bool check=now>=next_panel;
+    bool check=now>=next_panel || (idle.dark && now<idle.remote_until);
     PanelDecision action=panel_owned ? WAKE_PANEL : idle_decide(&idle,now,preference && hid_ready,buttons,check);
     if (action==KEEP_PANEL || R_FAILED(lblInitialize())) return;
     LblBacklightSwitchStatus state;
@@ -231,6 +231,9 @@ static Result input(u8 index, const u8 *packed) {
         state.analog_stick_r.y = (s8)packed[7] * 258;
         duration = (packed[8] ? packed[8] : 1) * 10000000ULL;
     }
+    // DBI can relight the panel on a virtual menu transition. Limit the
+    // faster probes to the input and a brief window after its release.
+    if (idle.dark) idle.remote_until=millis()+duration/1000000ULL+1000;
     rc = hiddbgSetHdlsState(device, &state);
     idle.injected=state.buttons;
     if (!idle.enabled && !panel_owned) { svcSleepThread(duration); duration=0; }
@@ -316,7 +319,7 @@ static void serve(int fd) {
         u32 state=0;
         rc=cmd[1]==4 ? handoff(&state) : panel(cmd[1],&state);
         if (!rc) {
-            u32 result[]={state,idle.enabled ? 2u : (u32)panel_owned};
+            u32 result[]={state,idle.enabled ? PILOT_IDLE_MS/1000u : (u32)panel_owned};
             memcpy(plain+12,result,sizeof(result));
             n=sizeof(result);
         }
