@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.4
+
+- NX Pilot now reserves about 1.7 MiB less memory on the Switch. It uses smaller TCP buffers and captures screenshots directly into the reply buffer. The JPEG limit stays at 512 KiB.
+- One Switch on firmware 23.6.0 crashed twice after the Power button was pressed with NX Pilot 0.8.3 active. Sleep worked with the module stopped. The cause is still under investigation. Stop NX Pilot before sleep on affected systems.
+- [Update the module over USB](docs/install.md#english) and restart it to use the smaller buffers. Your pairing and screen timer stay the same.
+
 ## 0.8.3
 
 - **Auto screen off** now waits 20 seconds. The 15-second pause for remote input after you take control stays the same.

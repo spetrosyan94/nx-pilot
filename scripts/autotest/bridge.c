@@ -17,7 +17,7 @@ static const char pilot_version[] __attribute__((used,retain)) = "NX Pilot " PIL
 
 u32 __nx_applet_type = AppletType_None;
 void __libnx_initheap(void) {
-    static u8 heap[0x240000];
+    static u8 heap[0x100000];
     extern void *fake_heap_start, *fake_heap_end;
     fake_heap_start = heap;
     fake_heap_end = heap + sizeof(heap);
@@ -267,7 +267,11 @@ static bool transfer(int fd, u8 *p, size_t n, bool output) {
 // One fresh challenge per connection. Distinct keys in each direction.
 // Authenticated command = opcode, button, expected application ID (little endian).
 static void serve(int fd) {
-    static u8 plain[0x80000 + 12], wire[sizeof(plain)+16];
+    // Leave room for the reply header before the page-aligned capture.
+    enum { JPEG_LIMIT=0x80000, PAGE_SIZE_PILOT=4096 };
+    static u8 reply[PAGE_SIZE_PILOT + JPEG_LIMIT] __attribute__((aligned(PAGE_SIZE_PILOT)));
+    static u8 wire[JPEG_LIMIT + 12 + 16];
+    u8 *plain=reply+PAGE_SIZE_PILOT-12;
     u8 nonce[12], cmd[10], req[38];
     struct timeval tv = {.tv_sec=3};
     setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&tv,sizeof(tv));
@@ -286,13 +290,12 @@ static void serve(int fd) {
     if (rc) title = 0;
     if (cmd[0]==0) rc=0;
     else if (cmd[0]==1) {
-        static u8 jpg[0x80000] __attribute__((aligned(4096)));
         CaptureFailure failure;
-        rc=capture_frame(jpg,sizeof(jpg),&n,&failure);
+        rc=capture_frame(plain+12,JPEG_LIMIT,&n,&failure);
         if (rc) {
             memcpy(plain+12,&failure,sizeof(failure));
             n=sizeof(failure);
-        } else memcpy(plain+12,jpg,n);
+        }
     } else if (cmd[0]==2 && title==expected) {
         rc=input(cmd[1],NULL);
     } else if (cmd[0]==3) { detach(); rc=0; }
@@ -393,7 +396,14 @@ int main(void) {
         if (attached && armTicksToNs(armGetSystemTick()-last_input)>60000000000ULL) detach();
         if ((fd<0 || discovery<0) && millis()>=retry) {
             retry=millis()+3000;
-            if (!sockets) sockets=R_SUCCEEDED(socketInitializeDefault());
+            if (!sockets) {
+                // One client at a time. With the pinned libnx UDP defaults
+                // and efficiency 4 this reserves 0xb4000 bytes for BSD.
+                SocketInitConfig config=*socketGetDefaultInitConfig();
+                config.tcp_tx_buf_max_size=0x10000;
+                config.tcp_rx_buf_max_size=0x10000;
+                sockets=R_SUCCEEDED(socketInitialize(&config));
+            }
             if (sockets && fd<0) fd=listener(SOCK_STREAM);
             if (fd>=0 && discovery<0) discovery=listener(SOCK_DGRAM);
         }
