@@ -134,4 +134,5 @@ def maintain(card, key, backups, package=None):
             print('Unrecognized files left in the module folder.')
         print('NX Pilot removed. Exit DBI and reboot the Switch.')
     else:
-        print('Verified NX Pilot '+version+'. Exit DBI and restart NX Pilot in Sysmodules > Dynamic.')
+        action = 'restart' if old[MODULE] is not None else 'enable'
+        print(f'Verified NX Pilot {version}. Exit DBI and {action} NX Pilot in Sysmodules > Dynamic.')

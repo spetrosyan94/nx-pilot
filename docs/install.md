@@ -1,4 +1,4 @@
-# NX Pilot Desktop 0.9.1
+# NX Pilot Desktop 0.9.2
 
 [English](#english) · [Русский](#русский)
 
@@ -12,7 +12,9 @@
 
 **USB unavailable?** Power off the Switch, insert its microSD into the computer and click **Advanced settings → Install on microSD**. Select the card root. After verification, safely eject the card, put it back and continue at step 3.
 
-**Update or remove via USB.** Stop NX Pilot in Sysmodules and close the overlay. Start DBI → Run MTP responder. In the new Desktop app choose **Install / Update NX Pilot** or **Advanced settings → Remove NX Pilot from Switch**. After an update, exit DBI and enable NX Pilot in Sysmodules → Dynamic. Updates keep settings. After removal, exit DBI and restart the Switch. Removal clears Auto Start and NX Pilot settings. Private backups and the pairing key stay in `~/.nx-pilot` on the computer.
+**Update over USB.** Close the overlay. You can leave NX Pilot running. Start DBI → Run MTP responder and choose **Install / Update NX Pilot** on the computer. Wait for verification, exit DBI and restart NX Pilot in Sysmodules → Dynamic to load the new version. Check it with `info`. Updates keep pairing and settings.
+
+**Remove over USB.** Stop NX Pilot in Sysmodules, close the overlay and start DBI → Run MTP responder. Choose **Advanced settings → Remove NX Pilot from Switch**. After removal, exit DBI and restart the Switch. Removal clears Auto Start and NX Pilot settings. Private backups and the pairing key stay in `~/.nx-pilot` on the computer.
 
 **No picture?** Check that NX Pilot is enabled, both devices are on the same private network and the app has local network access. The USB connection alone cannot show the screen.
 
@@ -27,7 +29,9 @@
 **USB недоступен?** Выключи Switch, вставь microSD в компьютер и нажми **Дополнительные настройки → Установить на microSD**. Выбери корень карты. После проверки безопасно извлеки карту, верни её в Switch и переходи к шагу 3.
 
 
-**Обновление или удаление по USB.** Выключи NX Pilot в Sysmodules, закрой оверлей и открой DBI → Run MTP responder. В новой версии приложения нажми **Установить / обновить NX Pilot** для обновления или **Дополнительные настройки → Удалить NX Pilot со Switch** для удаления. После обновления выйди из DBI и включи NX Pilot в Sysmodules → Dynamic. Настройки сохранятся. После удаления выйди из DBI и перезагрузи Switch. Удаление убирает автозапуск и настройки NX Pilot. Ключ и резервные копии остаются на компьютере в `~/.nx-pilot`.
+**Обновление по USB.** Закрой оверлей. NX Pilot можно оставить включённым. В DBI выбери «Запустить MTP соединение». На компьютере нажми **Установить / обновить NX Pilot**. Дождись проверки файлов, выйди из DBI и перезапусти NX Pilot в Sysmodules → Dynamic, чтобы загрузить новую версию. Проверь её через `info`. Сопряжение и настройки сохранятся.
+
+**Удаление по USB.** Останови NX Pilot в Sysmodules, закрой оверлей и запусти MTP в DBI. Выбери **Дополнительные настройки → Удалить NX Pilot со Switch**. После удаления выйди из DBI и перезагрузи Switch. Удаление убирает автозапуск и настройки NX Pilot. Ключ и резервные копии остаются на компьютере в `~/.nx-pilot`.
 
 
 **Нет изображения?** Проверь, включён ли NX Pilot в Sysmodules, находятся ли устройства в одной локальной сети и разрешён ли приложению доступ к ней. Изображение передаётся по сети даже при подключённом USB.

@@ -113,6 +113,14 @@ class MaintenanceTests(unittest.TestCase):
         with patch.object(m.stage,'add',add), patch.object(m,'personalize',lambda _,k:b'PFS0'+k+b'new'):
             m.maintain(self.card,self.key,self.backups,self.package)
 
+    def test_activation_hint_uses_card_even_with_saved_key(self):
+        del self.files[self.m.MODULE]
+        with patch('builtins.print') as output:
+            self.apply()
+            output.assert_called_with('Verified NX Pilot 1.0. Exit DBI and enable NX Pilot in Sysmodules > Dynamic.')
+            self.apply()
+            output.assert_called_with('Verified NX Pilot 1.0. Exit DBI and restart NX Pilot in Sysmodules > Dynamic.')
+
     def test_update_then_remove(self):
         m = self.m
         old = self.files.copy()

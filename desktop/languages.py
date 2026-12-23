@@ -45,8 +45,8 @@ RU = {
         'Удалить модуль, оверлей, автозапуск и настройки NX Pilot со Switch? Ключ и резервная копия останутся на компьютере.',
     'Install the NX Pilot module and overlay on your Switch?':
         'Установить модуль и оверлей NX Pilot на Switch?',
-    'If NX Pilot is running, stop it in Sysmodules and close the overlay. Your pairing and settings will be preserved.':
-        'Если NX Pilot запущен, остановите его в Sysmodules и закройте оверлей. Сопряжение и настройки сохранятся.',
+    'Close the overlay. You can leave NX Pilot running during the USB update. Your pairing and settings will be preserved.':
+        'Закройте оверлей. Во время обновления по USB NX Pilot можно оставить включённым. Сопряжение и настройки сохранятся.',
     'Connect your Switch via USB and select Run MTP responder in DBI. Then click Yes.':
         'Подключите Switch по USB и выберите в DBI «Запустить MTP соединение». Затем нажмите «Да».',
     'Stop NX Pilot in Sysmodules, close the overlay and start DBI → Run MTP responder.':
@@ -83,11 +83,12 @@ RU = {
 
 
 def translate(text, language):
-    match = re.fullmatch(r'Verified NX Pilot ([\d.]+)\. Exit DBI and restart NX Pilot in Sysmodules > Dynamic\.', text)
+    match = re.fullmatch(r'Verified NX Pilot ([\d.]+)\. Exit DBI and (enable|restart) NX Pilot in Sysmodules > Dynamic\.', text)
     if match:
         if language == 'ru':
-            return f'NX Pilot {match[1]} установлен и проверен. Выйдите из DBI и включите NX Pilot в Sysmodules → Dynamic.'
-        return f'Verified NX Pilot {match[1]}. Exit DBI and enable NX Pilot in Sysmodules → Dynamic.'
+            action = 'включите' if match[2] == 'enable' else 'перезапустите'
+            return f'NX Pilot {match[1]} установлен и проверен. Выйдите из DBI и {action} NX Pilot в Sysmodules → Dynamic.'
+        return f'Verified NX Pilot {match[1]}. Exit DBI and {match[2]} NX Pilot in Sysmodules → Dynamic.'
     if language != 'ru':
         return text
     if text.startswith('No paired Switch replied.'):

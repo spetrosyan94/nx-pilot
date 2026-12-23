@@ -2,11 +2,11 @@
 
 The Switch returns counters on request. Desktop calculates measurements and saves local files. An agent checks the scene, compares runs and investigates causes. No background recorder, database or charts.
 
-## Status in 0.9.1
+## Status in 0.9.2
 
-**Available on the computer since 0.9.0.** The CLI imports sys-clk and frame CSVs, calculates FPS and frame time percentiles, and skips known reports by hash and labels the rest by time and title ID. Commands and file formats are listed below. Version 0.9.1 updates setup instructions only. The installed 0.9.0 module can stay in place.
+**Available on the computer since 0.9.0.** The CLI imports sys-clk and frame CSVs, calculates FPS and frame time percentiles, and skips known reports by hash and labels the rest by time and title ID. Commands and file formats are listed below. Versions 0.9.1 and 0.9.2 refine setup and update guidance. The installed 0.9.0 module can stay in place.
 
-**Implemented, awaiting console verification.** The module returns 96 bytes of counters per request. Desktop records JSONL and computes physical memory usage and load on core 3. Host tests used simulated counters. Accuracy, overhead and behavior during controller handoff still need hardware checks. The system report collector also needs an end-to-end DBI test without an Ounce2NX directory.
+**[Tested on one Switch](device.md#nx-pilot-091).** Module 0.9.1 returned counters for all four memory pools and core 3. Desktop recorded 61 samples over 60 seconds and summarized a separate 30-second run. System reports were collected through DBI before and after the test. Independent accuracy and overhead measurements are pending. The system report collector also needs an end-to-end DBI test without an Ounce2NX directory.
 
 | Measurement | Available now | Next check |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ The Switch returns counters on request. Desktop calculates measurements and save
 
 ## Next steps in order
 
-1. Validate `metrics`, `monitor`, `benchmark` and `pull --system-only` on a free Switch. For a 60-second run check 61 samples, the initial null CPU reading, stable PID, timestamps and controller release. Compare a game without Ounce2NX with a separate instrumented test. Verify the report window and clock offset.
+1. Repeat `metrics`, `monitor`, `benchmark` and `pull --system-only` on a game without Ounce2NX. For a 60-second run check 61 samples, the initial null CPU reading, stable PID, timestamps and controller release. Compare a game without Ounce2NX with a separate instrumented test. Verify the report window and clock offset.
 2. Measure the cost of sampling before adding sources. Compare a stopped module, an idle module and an active session. Check memory recovery and responsiveness after repeated starts and stops.
 3. Evaluate opt-in access to cores 0–2, then clock and temperature sources. Keep targets separate from measured rates. Compare stock and existing custom profiles without changing settings automatically.
 4. Validate a read-only frame source on compatible games. Require continuous frame numbers before reporting lows or stalls. Investigate missing frames and lost connections separately.

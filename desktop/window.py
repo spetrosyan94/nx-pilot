@@ -260,7 +260,7 @@ class Pilot(QWidget):
             else:
                 message = 'Install the NX Pilot module and overlay on your Switch?'
                 if self.key.is_file():
-                    message += '\n\nIf NX Pilot is running, stop it in Sysmodules and close the overlay. Your pairing and settings will be preserved.'
+                    message += '\n\nClose the overlay. You can leave NX Pilot running during the USB update. Your pairing and settings will be preserved.'
                 message += '\n\nConnect your Switch via USB and select Run MTP responder in DBI. Then click Yes.'
             if not self.confirm('Remove NX Pilot' if remove else 'Install / Update NX Pilot',
                                     message):

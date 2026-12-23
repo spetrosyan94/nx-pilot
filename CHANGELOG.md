@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.2
+
+- You can leave NX Pilot running during a [USB update](docs/install.md#english). Close the overlay and start DBI’s MTP responder.
+- After verification, Desktop tells you to enable the module for a first install or restart it to load an update. The English and Russian prompts follow what the installer found on the card.
+- The [diagnostics plan](docs/diagnostics.md) now includes the first console results for memory and core 3 sampling.
+
+**Update Desktop only** for these instructions. Keep your Switch module, overlay and pairing. The [sleep issue](https://github.com/spetrosyan94/nx-pilot/issues/1) remains open.
+
 ## 0.9.1
 
 - The [first install](docs/install.md#english) now starts with USB and DBI in both English and Russian. Desktop shows when to enable NX Pilot after it verifies the installation.

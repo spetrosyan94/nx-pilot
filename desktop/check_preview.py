@@ -29,8 +29,8 @@ with tempfile.TemporaryDirectory() as folder:
         assert not window.timer.isActive()
         ru, en = window.flags.buttons()
         for button, yes, dismiss, action, condition in (
-                (en, 'Yes', 'Cancel', 'Install / Update NX Pilot', 'If NX Pilot is running'),
-                (ru, 'Да', 'Отмена', 'Установить / обновить NX Pilot', 'Если NX Pilot запущен')):
+                (en, 'Yes', 'Cancel', 'Install / Update NX Pilot', 'leave NX Pilot running'),
+                (ru, 'Да', 'Отмена', 'Установить / обновить NX Pilot', 'можно оставить включённым')):
             button.click()
             app.processEvents()
             assert window.flags.checkedButton() == button and not button.icon().isNull()
@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as folder:
             positive, default, text = inspected.pop()
             assert (positive,default) == (yes,dismiss)
             assert 'DBI' in text and 'USB' in text and 'MTP' in text and yes in text
-            assert ('Sysmodules' in text) == paired and (condition in text) == paired
+            assert 'Sysmodules' not in text and (condition in text) == paired
             assert not window.proc.program() and key.is_file() == paired
         if not paired:
             window.close()
@@ -54,9 +54,12 @@ with tempfile.TemporaryDirectory() as folder:
     QTimer.singleShot(0, cancel)
     window.start('remove-switch')
     assert 'Остановите NX Pilot' in inspected.pop()[2]
-    verified = 'Verified NX Pilot 0.9.1. Exit DBI and restart NX Pilot in Sysmodules > Dynamic.'
+    verified = 'Verified NX Pilot 0.9.2. Exit DBI and enable NX Pilot in Sysmodules > Dynamic.'
     assert 'enable NX Pilot' in result_message('install-module', verified, False, 'en')
     assert 'включите NX Pilot' in result_message('install-module', verified, False, 'ru')
+    updated = verified.replace('enable', 'restart')
+    assert 'restart NX Pilot' in result_message('install-module', updated, False, 'en')
+    assert 'перезапустите NX Pilot' in result_message('install-module', updated, False, 'ru')
     QTimer.singleShot(0, cancel)
     window.start('reboot')
     assert inspected[0][:2] == ('Да', 'Отмена')

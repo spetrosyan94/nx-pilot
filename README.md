@@ -1,4 +1,4 @@
-# NX Pilot 0.9.1
+# NX Pilot 0.9.2
 
 **Pair your Switch once. Run a calibrated test with one prompt.**
 
@@ -36,7 +36,7 @@ For a [first install](docs/install.md#english), connect via USB and start DBI’
 
 Use the Russian or US flag to change languages. Press **− and + together** or use [Return to Joy-Con](docs/desktop.md#local-control) to restore the screen and release virtual input. See [screenshot retries](docs/desktop.md#screenshot-retries) for capture timeouts.
 
-- **Install / Update NX Pilot** writes the module and overlay over USB and reads them back. Updates preserve the existing pairing and settings.
+- **Install / Update NX Pilot** writes the module and overlay over USB and reads them back. You can leave the module running during the transfer. Restart it after verification to load an update. Pairing and settings are preserved.
 - **Show Switch screen** starts a two-second preview over Wi-Fi. **Hide Switch screen** stops it. Use the CLI to save images.
 - **Advanced settings** contains fresh microSD installation, key import, console information and removal. [Backup and recovery](docs/desktop.md#usb-maintenance).
 
@@ -112,7 +112,7 @@ For the graphical installer, see [Desktop](docs/desktop.md). The commands below 
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-git clone --branch 0.9.1 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.9.2 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ```

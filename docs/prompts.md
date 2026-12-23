@@ -18,6 +18,8 @@ Replace the bracketed text with your local paths or test goal.
 
 > Help me check whether NX Pilot is installed or only the pairing key remains. Explain the next step in my Desktop language. Do not install anything or change pairing.
 
+> Update NX Pilot over USB using my paired Desktop. Keep the module running during DBI MTP. Report the version on the card separately from the version running after activation.
+
 ## Diagnostics prompts
 
 - Summarize [sys-clk CSV] and [frame CSV] offline. Check the time range, missing frames and clock changes before comparing the results.
