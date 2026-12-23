@@ -145,6 +145,19 @@ class DisplayTest(unittest.TestCase):
         self.assertEqual(self.ops.count((6,1)),1)
         self.assertNotIn((2,1),self.ops)
 
+    def test_console_timer_never_leases_or_restores(self):
+        def local(*args):
+            if args == (6,0):
+                self.ops.append(args)
+                return 0,struct.pack('<II',0,2)
+            return self.call(*args)
+        with c.maintained_display(local,True) as send:
+            self.assertIs(send,local)
+            send(2,1)
+        self.assertEqual(self.ops,[(6,0),(2,1)])
+        c.hold_display(local,600)
+        self.assertEqual(self.ops[2:],[(6,0)])
+
     def test_verified_setting(self):
         with patch.object(c.subprocess,'check_output') as status:
             for enabled in (True,False):

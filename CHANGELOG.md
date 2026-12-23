@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+
+- **Auto screen off (15s)** runs on Switch across games, HOME and DBI, even without a computer. Controller buttons wake the screen. The saved preference now applies outside test sessions.
+- Update the module and overlay over USB and restart the module. The [local timer](docs/desktop.md#screen-off-session) uses HID and SD access to read the screen preference. Desktop remains compatible with 0.7.0 sessions.
+- Host tests cover timing and injected input. Physical button wake and idle behavior still need hardware verification.
+
 ## 0.7.0
 
 - Keep the handheld screen off across HOME, DBI, file transfers, gameplay and pauses with a [bounded session](docs/desktop.md#screen-off-session). JPEG capture still works on the computer.

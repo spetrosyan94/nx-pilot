@@ -8,6 +8,7 @@ if [ ! -d "$dir/upstream" ]; then
     git clone --depth 1 --branch v2.5 https://github.com/olliz0r/sys-botbase.git "$dir/upstream"
 fi
 test "$(git -C "$dir/upstream" rev-parse HEAD)" = 45b6a6419624ed1a1f34aabc9f37336d5f130e61
+cp scripts/autotest/idle.h "$dir/bridge/source/"
 cp scripts/autotest/bridge.c "$dir/bridge/source/main.c"
 cd "$dir"
 python3 - <<'PY'
@@ -26,9 +27,9 @@ cfg=json.loads((src/'sys-botbase.json').read_text())
 cfg['name']='nx-pilot'
 for k in ['program_id','program_id_range_min','program_id_range_max']:
     cfg[k]='0x4300000053544553'
-cfg['service_access']=['bsd:u','sfdnsres','set:sys','pm:dmnt','pm:info','hid:dbg','caps:sc','csrng','bsd:s','psm','lbl']
+cfg['service_access']=['bsd:u','sfdnsres','set:sys','pm:dmnt','pm:info','hid:dbg','caps:sc','csrng','bsd:s','psm','lbl','hid','fsp-srv']
 cfg['service_host']=[]
-cfg['filesystem_access']['permissions']='0x0'
+cfg['filesystem_access']['permissions']='0x200000'
 for obj in cfg['kernel_capabilities']:
     if obj['type']=='syscalls':
         obj['value']={k:v for k,v in obj['value'].items() if int(v,16)<0x40 or k in ('svcGetInfo','svcGetSystemInfo')}

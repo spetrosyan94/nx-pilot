@@ -7,7 +7,7 @@ work=$(mktemp -d "$PWD/build/desktop.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/scripts/autotest" "$work/build/autotest"
 cp VERSION "$work/"
-cp scripts/autotest/{bridge.c,build.sh} "$work/scripts/autotest/"
+cp scripts/autotest/{bridge.c,idle.h,build.sh} "$work/scripts/autotest/"
 if [[ -d build/autotest/upstream/.git ]]; then
     ln -s "$PWD/build/autotest/upstream" "$work/build/autotest/upstream"
 fi

@@ -10,6 +10,7 @@
 #include <sys/time.h>
 #include "pair.h"
 #include "version.h"
+#include "idle.h"
 static const char pilot_version[] __attribute__((used,retain)) = "NX Pilot " PILOT_VERSION;
 
 u32 __nx_applet_type = AppletType_None;
@@ -39,6 +40,72 @@ void __appInit(void) {
 // No persistent brightness changes. Only restore a panel switched off by this lease.
 static bool panel_owned;
 static u64 panel_tick;
+// A local preference only. No path or file content comes from the network.
+static PilotIdle idle;
+static bool fs_ready, hid_ready, preference;
+static u64 next_flag, next_panel;
+static PadState pads;
+static u64 millis(void) { return armTicksToNs(armGetSystemTick())/1000000ULL; }
+
+static bool read_idle_flag(void) {
+    static const char marker[] = "NX Pilot 1\n";
+    if (!fs_ready) fs_ready = R_SUCCEEDED(fsInitialize());
+    FsFileSystem sd;
+    if (!fs_ready || R_FAILED(fsOpenSdCardFileSystem(&sd))) return false;
+    FsFile file;
+    bool ok=false;
+    if (R_SUCCEEDED(fsFsOpenFile(&sd,"/config/nx-pilot-screen-off.flag",FsOpenMode_Read,&file))) {
+        char data[sizeof(marker)];
+        u64 count=0;
+        ok=R_SUCCEEDED(fsFileRead(&file,0,data,sizeof(data),0,&count)) &&
+           count==sizeof(marker)-1 && !memcmp(data,marker,sizeof(marker)-1);
+        fsFileClose(&file);
+    }
+    fsFsClose(&sd);
+    return ok;
+}
+
+static void idle_poll(void) {
+    u64 now=millis();
+    if (now>=next_flag) {
+        next_flag=now+2000;
+        preference=read_idle_flag();
+        if (preference && !hid_ready && R_SUCCEEDED(hidInitialize())) {
+            padInitializeAny(&pads);
+            hid_ready=true;
+        }
+    }
+    if (panel_owned || (!preference && !idle.dark && !idle.enabled)) return;
+    u64 buttons=0;
+    if (preference && hid_ready) {
+        padUpdate(&pads);
+        buttons=padGetButtons(&pads);
+        // Some foreground applications expose only the system input style.
+        for (int i=0;i<=8 && !buttons;++i) {
+            HidNpadIdType id=i==8 ? HidNpadIdType_Handheld : HidNpadIdType_No1+i;
+            if (!(hidGetNpadStyleSet(id) & HidNpadStyleTag_NpadSystemExt)) continue;
+            HidNpadSystemExtState st;
+            if (hidGetNpadStatesSystemExt(id,&st,1) && (st.attributes & HidNpadAttribute_IsConnected))
+                buttons |= st.buttons;
+        }
+        buttons &= 0xf00ffffULL; // ignore analog stick drift
+    }
+    // Avoid an lbl round trip on every HID sample. Probe after system wakes.
+    bool check=now>=next_panel;
+    PanelDecision action=idle_decide(&idle,now,preference && hid_ready,buttons,check);
+    if (action==KEEP_PANEL || R_FAILED(lblInitialize())) return;
+    LblBacklightSwitchStatus state;
+    if (action==WAKE_PANEL) {
+        if (R_SUCCEEDED(lblSwitchBacklightOn(0))) idle.dark=false;
+    } else {
+        next_panel=now+500;
+        if (R_SUCCEEDED(lblGetBacklightSwitchStatus(&state)) &&
+            state==LblBacklightSwitchStatus_Enabled &&
+            R_SUCCEEDED(lblSwitchBacklightOff(0))) idle.dark=true;
+    }
+    lblExit();
+}
+
 static Result panel(u8 action, u32 *status) {
     Result rc=lblInitialize();
     if (R_FAILED(rc)) return rc;
@@ -46,7 +113,14 @@ static Result panel(u8 action, u32 *status) {
     rc=lblGetBacklightSwitchStatus(&state);
     if (R_SUCCEEDED(rc)) {
         *status=(u32)state;
-        if (action==1 && !panel_owned && state==LblBacklightSwitchStatus_Enabled) {
+        if ((idle.enabled || idle.dark) && action==2) {
+            idle.last_ms=millis();
+            if (idle.dark) {
+                rc=lblSwitchBacklightOn(0);
+                if (R_SUCCEEDED(rc)) idle.dark=false;
+            }
+        } else if (idle.enabled && action!=0) rc=1;
+        else if (action==1 && !panel_owned && state==LblBacklightSwitchStatus_Enabled) {
             rc=lblSwitchBacklightOff(0);
             if (R_SUCCEEDED(rc)) { panel_owned=true; panel_tick=armGetSystemTick(); }
         } else if (action==2 && panel_owned) {
@@ -62,7 +136,7 @@ static Result panel(u8 action, u32 *status) {
 }
 static void panel_restore(void) {
     u32 ignored;
-    if (panel_owned) panel(2,&ignored);
+    if (panel_owned || idle.dark) panel(2,&ignored);
 }
 void __appExit(void) { panel_restore(); smExit(); }
 
@@ -116,10 +190,19 @@ static Result input(u8 index, const u8 *packed) {
         duration = (packed[8] ? packed[8] : 1) * 10000000ULL;
     }
     rc = hiddbgSetHdlsState(device, &state);
-    svcSleepThread(duration);
+    idle.injected=state.buttons;
+    if (!idle.enabled) { svcSleepThread(duration); duration=0; }
+    while (duration) {
+        u64 part=duration>40000000ULL ? 40000000ULL : duration;
+        svcSleepThread(part);
+        duration-=part;
+        idle.ignore_until=millis()+100;
+        if (idle.enabled) idle_poll();
+    }
     state = (HiddbgHdlsState){.battery_level=4};
     Result off = hiddbgSetHdlsState(device, &state);
     last_input = armGetSystemTick();
+    idle.ignore_until=millis()+100;
     if (rc || off) detach();
     return rc ? rc : off;
 }
@@ -184,7 +267,7 @@ static void serve(int fd) {
         u32 state=0;
         rc=panel(cmd[1],&state);
         if (!rc) {
-            u32 result[]={state,(u32)panel_owned};
+            u32 result[]={state,idle.enabled ? 2u : (u32)panel_owned};
             memcpy(plain+12,result,sizeof(result));
             n=sizeof(result);
         }
@@ -230,6 +313,7 @@ int main(void) {
         discovery=-1;
     }
     for (;;) {
+        idle_poll();
         if (panel_owned && armTicksToNs(armGetSystemTick()-panel_tick)>=20000000000ULL)
             panel_restore();
         if (attached && armTicksToNs(armGetSystemTick()-last_input)>60000000000ULL) detach();
@@ -237,7 +321,7 @@ int main(void) {
         FD_ZERO(&fds);
         FD_SET(fd,&fds);
         if (discovery>=0) FD_SET(discovery,&fds);
-        struct timeval timeout={.tv_sec=2};
+        struct timeval timeout={.tv_usec=idle.enabled ? 40000 : 500000};
         int ready=select((discovery>fd ? discovery : fd)+1,&fds,NULL,NULL,&timeout);
         if (ready<0) { svcSleepThread(1000000000); continue; }
         if (!ready) continue;

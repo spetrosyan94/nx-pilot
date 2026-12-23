@@ -268,7 +268,10 @@ def discover(key):
 
 def display(call, action='status'):
     state, owned = struct.unpack('<II', call(6, {'status':0,'off':1,'on':2,'renew':3}[action])[1])
-    return {'panel': ('off','on','enabling','disabling')[state], 'leased': bool(owned)}
+    result = {'panel': ('off','on','enabling','disabling')[state], 'leased': owned == 1}
+    if owned == 2:
+        result['auto_off_seconds'] = 15
+    return result
 
 
 @contextmanager
@@ -278,6 +281,10 @@ def screen_session(call, enabled):
         return
     # A legacy bridge rejects the status request before any action.
     state = display(call)
+    if state.get('auto_off_seconds'):
+        # The console owns its timer. No renewals or final panel restore.
+        yield call
+        return
     if state['leased'] or state['panel'] != 'on':
         raise RuntimeError('display not ready or already leased')
     display(call,'off')
@@ -334,6 +341,9 @@ def maintained_display(call, enabled, *, interval=1):
     lock = threading.Lock()
     errors = []
     with screen_session(call, True) as checked:
+        if checked is call:
+            yield call
+            return
         def send(*cmd):
             with lock:
                 if errors:
@@ -363,6 +373,9 @@ def maintained_display(call, enabled, *, interval=1):
 
 def hold_display(call, seconds):
     with maintained_display(call,True) as send:
+        if send is call:
+            print('Auto screen off runs locally on Switch (15s)')
+            return
         print('Screen off session active',flush=True)
         until = time.monotonic()+seconds
         while (remaining := until-time.monotonic()) > 0:
@@ -421,7 +434,8 @@ def main():
     elif args.action=='display':
         action=args.set or 'status'
         if action=='toggle':
-            action='on' if display(call)['leased'] else 'off'
+            state=display(call)
+            action='on' if state['leased'] or state.get('auto_off_seconds') else 'off'
         if action!='status':
             display(call,action)
             time.sleep(.4)

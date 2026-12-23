@@ -1,4 +1,4 @@
-# NX Pilot Desktop 0.7.0
+# NX Pilot Desktop 0.7.1
 
 [Install in 3 steps](install.md#english) · [Установка в 3 шага](install.md#русский)
 
@@ -35,9 +35,17 @@ Run `python desktop/check_preview.py` with the desktop dependencies installed. I
 
 ## Publishing
 
-Push a version tag such as `0.7.0` or `v0.7.0` matching the Desktop version and a single `## 0.7.0` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+Push a version tag such as `0.7.1` or `v0.7.1` matching the Desktop version and a single `## 0.7.1` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
 
 ## Screen off session
+
+**0.7.1 requires a module and overlay update via DBI USB**, followed by a module restart. The existing setting carries over and now applies outside tests. To avoid automatic blanking after an upgrade, turn it off first. With **Auto screen off (15s)** enabled, the module reads the local preference every two seconds. The timer starts when it detects the setting. The built-in panel wakes for controller buttons. These presses also reach the active software. Commands from Pilot are filtered by button mask during injection and briefly after release. An identical physical press at that instant can be missed. A long network operation may delay button handling. System transitions may briefly light the panel. The setting does not change sleep, brightness or TV output.
+
+Use `display` to check for `auto_off_seconds: 15` once after updating. No Mac session is needed. Use `display --set on` for a temporary wake or disable the toggle for normal display behavior. If necessary stop the module and remove only the screen flag while it is stopped. For rollback restore the previous module and overlay together.
+
+The module requests HID and the [SD permission](https://github.com/Atmosphere-NX/Atmosphere/blob/master/libraries/libstratosphere/include/stratosphere/fssrv/impl/fssrv_access_control_bits.hpp). This permission covers reads and writes. The code opens only `/config/nx-pilot-screen-off.flag` for reading. No file command is exposed over the network.
+
+### Legacy 0.7.0
 
 Enable **Screen off in tests** on the Switch. With DBI MTP active, start `nx-pilot session --seconds 1800`. For an already open DBI FTP server on a trusted LAN, add `--ftp-port PORT`. A disabled preference leaves the panel unchanged. The setting is sampled once. Use the same paired client for every command.
 
