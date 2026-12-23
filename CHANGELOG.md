@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.5
+
+- Click the Russian or US flag next to the version number to switch between Russian and English on macOS, Windows and Linux. Desktop remembers your choice.
+- [Update Desktop](docs/desktop.md) to use the language switch. You can keep your current Switch module and overlay.
+
 ## 0.8.4
 
 - NX Pilot now reserves about 1.7 MiB less memory on the Switch. It uses smaller TCP buffers and captures screenshots directly into the reply buffer. The JPEG limit stays at 512 KiB.

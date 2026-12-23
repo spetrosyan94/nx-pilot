@@ -1,4 +1,6 @@
-# NX Pilot Desktop 0.8.4
+# NX Pilot Desktop 0.8.5
+
+Use the two flags beside the version number to switch between Russian and English. Desktop starts in Russian on Russian-language systems and in English elsewhere. It saves your choice in `~/.nx-pilot/desktop.ini`. Native file picker controls follow the operating system. CLI output and low-level diagnostics keep their original language.
 
 Run `info` to check the running module after a USB update. A 0.7.3 or newer module reports `module_version` to the new client. An older module may return no version, shown as `null`. Use `--version` to check Desktop separately.
 
@@ -43,7 +45,7 @@ Run `python desktop/check_preview.py` with the desktop dependencies installed. I
 
 ## Publishing
 
-Push a version tag such as `0.8.4` or `v0.8.4` matching the Desktop version and a single `## 0.8.4` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+Push a version tag such as `0.8.5` or `v0.8.5` matching the Desktop version and a single `## 0.8.5` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
 
 ## Local control
 
