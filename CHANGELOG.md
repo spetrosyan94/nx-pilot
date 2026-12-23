@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.6
+
+- [Known issue](https://github.com/spetrosyan94/nx-pilot/issues/1) — On firmware 23.6.0, pressing Power with NX Pilot active can crash the system. On affected consoles, stop NX Pilot in Sysmodules → Dynamic before sleep.
+- This release documents the issue. It does not fix sleep or require a console update.
+
 ## 0.8.5
 
 - Click the Russian or US flag next to the version number to switch between Russian and English on macOS, Windows and Linux. Desktop remembers your choice.
