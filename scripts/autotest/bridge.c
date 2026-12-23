@@ -260,6 +260,11 @@ static void serve(int fd) {
         u32 stats[]={hosversionGet(),battery,(u32)charger,(u32)attached};
         memcpy(plain+12,stats,sizeof(stats));
         n=sizeof(stats);
+        // Legacy clients expect exactly four words. Version is opt-in.
+        if (cmd[1]==1) {
+            memcpy(plain+12+n,PILOT_VERSION,sizeof(PILOT_VERSION)-1);
+            n+=sizeof(PILOT_VERSION)-1;
+        }
         rc=0;
     } else if (cmd[0]==5 && !cmd[9] && !(cmd[3]&0xf0)) {
         rc=input(0,cmd);

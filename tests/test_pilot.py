@@ -123,6 +123,15 @@ class AutoTest(unittest.TestCase):
 ? (224.0.0.251) at 1:2:3:4:5:6 on en0"""
         self.assertEqual(list(map(str,c.candidates(arp,'192.168.1.4'))),['192.168.1.4'])
 
+    def test_module_info(self):
+        stats = struct.pack('<4I', 0x170600, 17, 2, 1)
+        legacy = c.module_info(1, stats)
+        self.assertIsNone(legacy['module_version'])
+        self.assertEqual(legacy['firmware'], '23.6.0')
+        self.assertEqual(c.module_info(1, stats + b'0.7.3'), dict(legacy, module_version='0.7.3'))
+        with self.assertRaises(ValueError):
+            c.module_info(1, stats + b'0.7.3x')
+
     def test_exchange(self):
         key=os.urandom(64)
         a,b=socket.socketpair()

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.3
+
+- Run `info` to check which NX Pilot module is running on the Switch. The new `module_version` field is `null` if an older module omits its version. Use `--version` for the desktop client.
+- [Update over USB](docs/install.md#english) and restart the module to see its version. This release includes the JPEG retries from 0.7.2.
+- Corrected the [capture test notes](docs/device.md). The test used Desktop 0.7.1. The SD card contained module 0.6.6.
+
 ## 0.7.2
 
 - On a slow frame, NX Pilot can now retry a screenshot without repeating controller input. If JPEG capture returns `0xdcce`, the Switch module raises the timeout from 200 ms to 500 ms, then to 1 second.

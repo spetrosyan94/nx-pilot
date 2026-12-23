@@ -58,6 +58,16 @@ def exchange(sock, key, op, button=0, title=0):
     return active, data[12:]
 
 
+def module_info(active, data):
+    ver, battery, charger, controller = struct.unpack('<4I', data[:16])
+    version = data[16:].decode('ascii') or None
+    if version and not re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+', version):
+        raise ValueError('invalid module version')
+    return dict(title=f'{active:016x}', firmware=f'{(ver>>16)&255}.{(ver>>8)&255}.{ver&255}',
+                battery=None if battery > 100 else battery, charger=charger,
+                attached=bool(controller), module_version=version)
+
+
 def decode(data):
     im = Image.open(io.BytesIO(data), formats=['JPEG'])
     if im.width > 1920 or im.height > 1080 or im.width < 320:
@@ -448,9 +458,7 @@ def main():
     elif args.action in ('title','detach'):
         print(f"{call(0 if args.action=='title' else 3)[0]:016x}")
     elif args.action == 'info':
-        active, data=call(4)
-        ver, battery, charger, controller=struct.unpack('<4I',data)
-        print(json.dumps(dict(title=f'{active:016x}', firmware=f'{(ver>>16)&255}.{(ver>>8)&255}.{ver&255}', battery=None if battery>100 else battery, charger=charger, attached=bool(controller))))
+        print(json.dumps(module_info(*call(4, 1))))
     elif args.action == 'press':
         if len(args.key)!=1 or args.key[0].upper() not in KEYS:
             parser.error('choose one --key from '+str(KEYS))
