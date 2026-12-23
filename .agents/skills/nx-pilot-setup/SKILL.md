@@ -1,0 +1,12 @@
+---
+name: nx-pilot-setup
+description: Check NX Pilot installation, pairing or first connection when setting up a Switch for testing.
+---
+
+# NX Pilot Setup
+
+Read [the shared checks](../../../docs/prompts.md#before-a-run) before using the console.
+
+1. Follow [installation](../../../docs/install.md). Identify the installed client and run `--version`. Desktop and the source launcher keep separate pairing files. Reuse the paired client. Never print or copy a key into chat.
+2. For a paired console, use `info` and inspect a fresh `screen` JPEG. Report client and module versions separately. A successful DBI transfer only verifies file access.
+3. If discovery fails, check the active module and LAN using [setup](../../../docs/setup.md). Preserve pairing. Reinstall or re-pair only when requested. For a connection check, finish without controller input.

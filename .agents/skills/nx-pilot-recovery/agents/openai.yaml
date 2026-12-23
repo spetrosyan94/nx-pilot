@@ -1,0 +1,4 @@
+interface:
+  display_name: "NX Pilot Recovery"
+  short_description: "Recover safely from interrupted input"
+  default_prompt: "Use $nx-pilot-recovery to check a stalled session and return control to me."

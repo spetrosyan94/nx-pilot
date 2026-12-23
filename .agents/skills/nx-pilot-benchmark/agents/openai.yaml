@@ -1,0 +1,4 @@
+interface:
+  display_name: "NX Pilot Benchmark"
+  short_description: "Compare equivalent runs and flag tradeoffs"
+  default_prompt: "Use $nx-pilot-benchmark to compare two runs over the same gameplay segment."

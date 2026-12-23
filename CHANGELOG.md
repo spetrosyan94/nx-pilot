@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.8
+
+- Use [five agent skills and short prompts](docs/prompts.md) to check pairing, run a calibrated test, inspect logs, compare runs and return control to the player.
+- Open the repository in your agent to use the skills. You can keep your 0.8.7 Switch module and overlay. The [sleep issue](https://github.com/spetrosyan94/nx-pilot/issues/1) remains open.
+
 ## 0.8.7
 
 - A separate timer disconnects the virtual controller 5 seconds after the last virtual input if no app was running or the app matched the bundled DBI profile’s title ID. Other apps keep the 60-second timeout.

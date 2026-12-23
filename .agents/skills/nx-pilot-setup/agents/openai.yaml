@@ -1,0 +1,4 @@
+interface:
+  display_name: "NX Pilot Setup"
+  short_description: "Verify pairing and the live screen"
+  default_prompt: "Use $nx-pilot-setup to check my paired Switch without sending input."

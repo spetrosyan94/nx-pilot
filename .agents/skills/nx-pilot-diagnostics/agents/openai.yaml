@@ -1,0 +1,4 @@
+interface:
+  display_name: "NX Pilot Diagnostics"
+  short_description: "Collect logs and attribute a failure"
+  default_prompt: "Use $nx-pilot-diagnostics to check which reports belong to the last run."

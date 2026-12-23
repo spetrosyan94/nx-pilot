@@ -1,0 +1,4 @@
+interface:
+  display_name: "NX Pilot Test"
+  short_description: "Run a calibrated Switch test plan"
+  default_prompt: "Use $nx-pilot-test to run my calibrated plan and verify the final screen."

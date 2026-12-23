@@ -1,4 +1,4 @@
-# NX Pilot Desktop 0.8.7
+# NX Pilot Desktop 0.8.8
 
 Use the two flags beside the version number to switch between Russian and English. Desktop starts in Russian on Russian-language systems and in English elsewhere. It saves your choice in `~/.nx-pilot/desktop.ini`. Native file picker controls follow the operating system. CLI output and low-level diagnostics keep their original language.
 
@@ -45,11 +45,11 @@ Run `python desktop/check_preview.py` with the desktop dependencies installed. I
 
 ## Publishing
 
-Push a version tag such as `0.8.7` or `v0.8.7` matching the Desktop version and a single `## 0.8.7` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+Push a version tag such as `0.8.8` or `v0.8.8` matching the Desktop version and a single `## 0.8.8` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
 
 ## Local control
 
-Module 0.8.7 disconnects the virtual controller after 5 seconds of inactivity with the bundled DBI profile’s title ID or no app running. Other apps keep the 60-second timeout. HOME can retain a suspended app. Screen previews do not reset the timer. To roll back, reinstall the previous module from its matching Desktop package with the same pairing.
+Since 0.8.7, the module disconnects the virtual controller after 5 seconds of inactivity with the bundled DBI profile’s title ID or no app running. Other apps keep the 60-second timeout. HOME can retain a suspended app. Screen previews do not reset the timer. To roll back, reinstall the previous module from its matching Desktop package with the same pairing.
 
 The overlay shows **Screen on: press - and + together** above the automatic screen timer.
 

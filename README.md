@@ -1,24 +1,32 @@
-![NX Pilot • On-device testing](docs/cover.png)
+# NX Pilot 0.8.8
 
-# NX Pilot 0.8.7
+**Pair your Switch once. Run a calibrated test with one prompt.**
+
+[Download for macOS, Windows or Linux](https://github.com/spetrosyan94/nx-pilot/releases/latest) · [Install](docs/install.md#english) · [Установка](docs/install.md#русский) · [Agent instructions](AGENTS.md) · [Проверка порта](docs/agents.md) · [Changelog](CHANGELOG.md)
 
 > **[Open sleep bug](https://github.com/spetrosyan94/nx-pilot/issues/1)** — On firmware 23.6.0, pressing Power with NX Pilot active can crash the system. On affected consoles, stop NX Pilot in Sysmodules → Dynamic before sleep.
 
-Update the Switch module to 0.8.7 so it can release the virtual controller even if the network stops responding. The timer runs separately from screen capture and display control. It still needs the Switch controller service to respond.
+![NX Pilot • On-device testing](docs/cover.png)
 
-Click the Russian or US flag next to the version number to change the desktop language.
+NX Pilot lets you control a Nintendo Switch running Atmosphère, capture frames and collect logs from your computer.
 
-When NX Pilot blanks the screen, press **− and + together** or use [Return to Joy-Con](docs/desktop.md#local-control) to release virtual input and turn the screen back on. Update the Switch module and overlay over USB first.
+## AI agent quick start
 
-[Screenshot retries in 0.7.2](docs/desktop.md#screenshot-retries) give slow frames more time when JPEG capture returns `0xdcce`. Update the Switch module over USB to use them.
+Open this repository in Codex, Claude Code or another terminal agent. After [setup](docs/install.md#english), try this first.
 
-NX Pilot runs tests on a Nintendo Switch with Atmosphère. The desktop app installs the module and overlay through DBI and displays the Switch screen. The CLI sends controller input, captures frames and collects logs. Compatible Ounce2NX builds can also report audio and memory metrics.
+> Check my NX Pilot connection and show the current screen without pressing anything.
 
-[Download for macOS, Windows or Linux](https://github.com/spetrosyan94/nx-pilot/releases/latest) · [Install](docs/install.md#english) · [Установка](docs/install.md#русский) · [Agent instructions](AGENTS.md) · [Проверка порта](docs/agents.md) · [Changelog](CHANGELOG.md)
+With a calibrated plan, replace the path below with yours.
+
+> Run my-plan.json once and show the last confirmed screen.
+
+[Five skills and copyable prompts](docs/prompts.md) cover setup, testing, diagnostics, benchmarking and recovery. They ship in the repository. If you already use 0.8.7, keep your Switch module and overlay.
 
 [Watch a 32-second demo](https://boosty.to/solidhard1/posts/61bba97b-f61f-4e6f-9aa1-2062ceee0c59) · [GBAtemp discussion](https://gbatemp.net/posts/10971312/) · [Support NX Pilot on Boosty](https://boosty.to/solidhard1)
 
 ## Desktop
+
+Use the Russian or US flag to change languages. Press **− and + together** or use [Return to Joy-Con](docs/desktop.md#local-control) to restore the screen and release virtual input. See [screenshot retries](docs/desktop.md#screenshot-retries) for capture timeouts.
 
 - **Install / Update NX Pilot** writes the module and overlay over USB and reads them back. Updates preserve the existing pairing and settings.
 - **Show Switch screen** starts a two-second preview over Wi-Fi. **Hide Switch screen** stops it. Use the CLI to save images.
@@ -52,7 +60,7 @@ The command examples below use the source checkout. To use the installed app and
 
 [Live analysis](docs/audio.md) distinguishes **Active** (at least −36 dBFS), **Weak** (−60 to below −36 dBFS), **Silent** (quiet buffers), **Stalled** (writes stopped) and **Unknown** (insufficient data). It flags possible interruptions. A signal does not confirm speaker output. Only counters leave the console. No audio is recorded.
 
-Desktop 0.8.7 reads legacy data and [updated Ounce2NX builds](integrations/o2nx/README.md). Rebuild each compatible port with both headers to exclude constant offsets from its signal level. Existing installations work for audio. The local display timer requires the updated module and overlay.
+Desktop reads legacy data and [updated Ounce2NX builds](integrations/o2nx/README.md). Rebuild each compatible port with both headers to exclude constant offsets from its signal level. Existing installations work for audio. The local display timer requires the updated module and overlay.
 
 ### Collect logs and frame dumps
 
@@ -95,7 +103,7 @@ For the graphical installer, see [Desktop](docs/desktop.md). The commands below 
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-git clone --branch 0.8.7 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.8.8 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ```

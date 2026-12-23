@@ -1,5 +1,7 @@
 # NX Pilot agent guide
 
+Choose a [skill and example prompt](docs/prompts.md) for setup, testing, diagnostics, benchmarking or recovery. These instructions apply to every skill.
+
 ## Before controlling hardware
 
 - Read README.md, docs/setup.md and docs/testing.md. Check the current diff. Preserve local calibration files and existing runs.
@@ -23,6 +25,10 @@ Read docs/audio.md. Respect the separate overlay preference. The Orbitals runner
 - Compare the previous archive with the new one. Require changed last.log and verify that prev.log matches the baseline before attributing a crash to a specific run. Check dump hash, capture time and screen separately.
 - Report the last confirmed step, first failure, application ID, time interval, and archive location locally. Keep private paths and identifiers out of public documentation. Distinguish controller success, UI progress and game success.
 - After each meaningful test update docs/device.md with measured results and limitations. Record hypotheses separately. Keep unsuccessful cases that prevent repeat mistakes.
+
+## Maintaining workflows
+
+When behavior changes, review the affected skills, [prompts](docs/prompts.md), README and runbooks together. Check each example against the CLI and keep game-specific findings in local project notes. If the workspace has a shared guide, update its corresponding skills, prompts and docs in the same task.
 
 ## Before publishing
 
