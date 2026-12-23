@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.2
+
+- The Switch overlay now shows how to turn the screen back on just above **Auto screen off (15s)**. Press **− and + together** while the Switch is awake.
+- [Update the overlay and module over USB](docs/install.md#english), then restart the module. The shortcut requires module 0.8.1 or later. Your settings stay the same.
+
 ## 0.8.1
 
 - If NX Pilot turned off the screen, press **− on the left Joy-Con and + on the right Joy-Con together** to turn it back on and release the virtual controller. The [virtual shortcut](docs/desktop.md#local-control) also returns control without sending the buttons to the game.

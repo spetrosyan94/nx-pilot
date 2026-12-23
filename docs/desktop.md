@@ -1,4 +1,4 @@
-# NX Pilot Desktop 0.8.1
+# NX Pilot Desktop 0.8.2
 
 Run `info` to check the running module after a USB update. A 0.7.3 or newer module reports `module_version` to the new client. An older module may return no version, shown as `null`. Use `--version` to check Desktop separately.
 
@@ -43,9 +43,11 @@ Run `python desktop/check_preview.py` with the desktop dependencies installed. I
 
 ## Publishing
 
-Push a version tag such as `0.8.1` or `v0.8.1` matching the Desktop version and a single `## 0.8.1` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+Push a version tag such as `0.8.2` or `v0.8.2` matching the Desktop version and a single `## 0.8.2` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
 
 ## Local control
+
+The overlay shows **Screen on: press - and + together** above the automatic screen timer.
 
 If NX Pilot has blanked the panel, press **− and + together** on the Joy-Con. The module checks the shortcut before filtering virtual buttons. Hold both briefly so they register in the same sample. The physical buttons can also reach the game. With **module 0.8.1 or later**, `nx-pilot input --key MINUS --key PLUS` reserves that combination for handoff and consumes the entire virtual input packet. On older modules it can send both buttons to the foreground app. Check `info` first.
 
