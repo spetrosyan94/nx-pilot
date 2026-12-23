@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- Keep the handheld screen off across HOME, DBI, file transfers, gameplay and pauses with a [bounded session](docs/desktop.md#screen-off-session). JPEG capture still works on the computer.
+- Read **Screen off in tests** via DBI USB or FTP with `status` or `session`. The Orbitals runner checks it before the baseline transfer.
+- Renew the display lease independently of input and file reads. Stop early with `display --set on`. The module retains its 20-second disconnect safeguard.
+- Update Desktop only if the installed module already supports display control. No new pairing, SD permissions or overlay settings required.
+
 ## 0.6.10
 
 - Added README links to the demo, GBAtemp discussion and Boosty.

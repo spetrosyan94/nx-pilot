@@ -1,4 +1,5 @@
 """One bounded Orbitals test. On timeout hand control back to the agent for verified HOME recovery."""
+from contextlib import ExitStack
 import argparse
 import json
 from pathlib import Path
@@ -239,22 +240,23 @@ def main():
             return 0
         if port:
             open_ftp(call,folder,back)
-        try:
-            baseline,before = pull(port)
-            (folder/'baseline.txt').write_text(str(baseline))
-            check_transfer(before,port)
-            if LOG not in before['files']:
-                raise RuntimeError('no baseline')
-        finally:
+        with ExitStack() as stack:
+            try:
+                screen_off = c.read_screen_setting(port)
+                print('Screen off requested:',screen_off,flush=True)
+                control = stack.enter_context(c.maintained_display(call,screen_off))
+                baseline,before = pull(port)
+                (folder/'baseline.txt').write_text(str(baseline))
+                check_transfer(before,port)
+                if LOG not in before['files']:
+                    raise RuntimeError('no baseline')
+            finally:
+                if port:
+                    stop_ftp(call,folder,back,'baseline-stop')
             if port:
-                stop_ftp(call,folder,back,'baseline-stop')
-        if port:
-            launch = launch[1:]
-        screen_off = before.get('screen_off',False)
-        print('Screen off requested:',screen_off,flush=True)
-        sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-        from pilot_audio import recording
-        with c.screen_session(call,screen_off) as control:
+                launch = launch[1:]
+            sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+            from pilot_audio import recording
             with recording(ip,folder,before.get('audio_analysis',False)):
                 c.run(control,launch,folder/'launch',GAME)
                 monitor(control,folder/'watch',seconds=args.watch_seconds)

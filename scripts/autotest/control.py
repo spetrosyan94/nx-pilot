@@ -14,6 +14,7 @@ import sys
 from cryptography.exceptions import InvalidTag
 import struct
 import time
+import threading
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from PIL import Image, ImageChops, ImageStat
 
@@ -284,7 +285,7 @@ def screen_session(call, enabled):
         last = time.monotonic()
         def checked(*cmd):
             nonlocal last
-            if time.monotonic()-last >= 5:
+            if not cmd or time.monotonic()-last >= 5:
                 try:
                     display(call,'renew')
                 except RuntimeError:
@@ -299,7 +300,8 @@ def screen_session(call, enabled):
                         raise RuntimeError('could not restore test blanking')
                     print('Display blanked again after wake',flush=True)
                 last = time.monotonic()
-            return call(*cmd)
+            if cmd:
+                return call(*cmd)
         time.sleep(.4)
         if display(call)['panel'] != 'off':
             raise RuntimeError('panel did not turn off')
@@ -312,21 +314,82 @@ def screen_session(call, enabled):
         display(call,'on')
 
 
+def read_screen_setting(port):
+    transport = ['--ftp-port',str(port)] if port is not None else []
+    client = sys.executable if getattr(sys,'frozen',False) else './nx-pilot'
+    output = subprocess.check_output([client,'status','--wait','20',*transport],text=True)
+    values = [line for line in output.splitlines() if line.startswith('Screen off in tests:')]
+    if values not in (['Screen off in tests: True'], ['Screen off in tests: False']):
+        raise RuntimeError('cannot verify screen preference')
+    return values[0].endswith('True')
+
+
+@contextmanager
+def maintained_display(call, enabled, *, interval=1):
+    """Keep the panel lease alive during blocking DBI I/O and idle periods."""
+    if not enabled:
+        yield call
+        return
+    stop = threading.Event()
+    lock = threading.Lock()
+    errors = []
+    with screen_session(call, True) as checked:
+        def send(*cmd):
+            with lock:
+                if errors:
+                    raise errors[0]
+                return checked(*cmd)
+
+        def keep_alive():
+            while not stop.wait(interval):
+                with lock:
+                    try:
+                        checked()  # Force renewal even without input or captures.
+                    except Exception as exc:
+                        errors.append(exc)
+                        stop.set()
+                        return
+
+        worker = threading.Thread(target=keep_alive,daemon=True)
+        worker.start()
+        try:
+            yield send
+            if errors:
+                raise errors[0]
+        finally:
+            stop.set()
+            worker.join()
+
+
+def hold_display(call, seconds):
+    with maintained_display(call,True) as send:
+        print('Screen off session active',flush=True)
+        until = time.monotonic()+seconds
+        while (remaining := until-time.monotonic()) > 0:
+            time.sleep(min(4,remaining))
+            send(6,0)
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['display','press','input','info','find','screen','watch','run','detach','title'])
+    parser.add_argument('action', choices=['session','display','press','input','info','find','screen','watch','run','detach','title'])
     parser.add_argument('ip',nargs='?',type=ipaddress.IPv4Address)
     parser.add_argument('--key',action='append',default=[])
     parser.add_argument('--axes',type=int,nargs=4,default=[0]*4)
     parser.add_argument('--ms',type=int,default=120)
     parser.add_argument('--game',type=lambda v:int(v,16))
     parser.add_argument('--plan',type=Path)
-    parser.add_argument('--screen-off',action='store_true')
+    parser.add_argument('--screen-off',action='store_true',help='use only after verifying the console setting')
+    parser.add_argument('--ftp-port',type=int,help='read the session preference via DBI FTP instead of USB')
     parser.add_argument('--set',choices=['on','off','toggle','status'])
     parser.add_argument('--seconds',type=int,default=300)
     args = parser.parse_args()
-    if args.screen_off and args.action not in ('run','watch'):
-        parser.error('--screen-off requires watch or run')
+    if args.action=='session' and not 1<=args.seconds<=3600:
+        parser.error('session requires 1..3600 seconds')
+    if args.ftp_port is not None and (args.action!='session' or args.screen_off or not 1<=args.ftp_port<=65535):
+        parser.error('--ftp-port requires session without --screen-off and a valid port')
+    if args.screen_off and args.action not in ('run','watch','session'):
+        parser.error('--screen-off requires watch, run or session')
     if args.set and args.action!='display':
         parser.error('--set requires display')
     if args.action=='input' and args.game is not None:
@@ -350,7 +413,12 @@ def main():
         with socket.create_connection((str(args.ip),6215),timeout=5) as sock:
             return exchange(sock,key,*command)
     out = BASE/'runs'/str(time.time_ns())
-    if args.action=='display':
+    if args.action=='session':
+        if args.screen_off or read_screen_setting(args.ftp_port):
+            hold_display(call,args.seconds)
+        else:
+            print('Screen off in tests disabled, leaving display unchanged')
+    elif args.action=='display':
         action=args.set or 'status'
         if action=='toggle':
             action='on' if display(call)['leased'] else 'off'
@@ -379,7 +447,7 @@ def main():
         path.write_bytes(jpg)
         print(path)
     elif args.action == 'watch':
-        with screen_session(call,args.screen_off) as control:
+        with maintained_display(call,args.screen_off) as control:
             run(control,[{'timeout':args.seconds}],out,args.game)
     else:
         if not args.plan:
@@ -391,7 +459,7 @@ def main():
                 parser.error('plan targets a different game')
             args.game,plan = game,plan['steps']
         try:
-            with screen_session(call,args.screen_off) as control:
+            with maintained_display(call,args.screen_off) as control:
                 run(control,plan,out,args.game)
         except BaseException:
             try:

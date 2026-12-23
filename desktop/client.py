@@ -50,7 +50,7 @@ def command():
     if action in ('--help','-h'):
         print('NX Pilot',VERSION)
         print('Install: install-module | install-sd ROOT | import-pair FILE | install-display')
-        print('Control: find info screen watch run input press detach title display orbitals')
+        print('Control: find info screen watch run input press detach title display session orbitals')
         print('Files: status games pull compare ftp-open ftp-close audio audio-setup audio-report')
     elif action == '--version':
         print('NX Pilot', VERSION)

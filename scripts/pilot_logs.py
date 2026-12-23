@@ -220,6 +220,7 @@ def transfer(args):
             print(*[n for n in c.list(GAMES) if valid(n) and c.is_dir(GAMES+'/'+n)],sep='\n')
         else:
             print('File transfer:',transfer_preference(c))
+            print('Screen off in tests:',display_preference(c))
             print('Audio analysis:',audio_preference(c))
             print('DBI SD connected, NX Pilot present:',c.exists('/atmosphere/contents/4300000053544553/exefs.nsp'))
 

@@ -1,4 +1,4 @@
-# NX Pilot Desktop 0.6.10
+# NX Pilot Desktop 0.7.0
 
 [Install in 3 steps](install.md#english) · [Установка в 3 шага](install.md#русский)
 
@@ -35,4 +35,12 @@ Run `python desktop/check_preview.py` with the desktop dependencies installed. I
 
 ## Publishing
 
-Push a version tag such as `0.6.10` or `v0.6.10` matching the Desktop version and a single `## 0.6.10` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+Push a version tag such as `0.7.0` or `v0.7.0` matching the Desktop version and a single `## 0.7.0` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+
+## Screen off session
+
+Enable **Screen off in tests** on the Switch. With DBI MTP active, start `nx-pilot session --seconds 1800`. For an already open DBI FTP server on a trusted LAN, add `--ftp-port PORT`. A disabled preference leaves the panel unchanged. The setting is sampled once. Use the same paired client for every command.
+
+To cover navigation **before** DBI opens, first confirm the current setting in the overlay or via DBI. Only if enabled, run `nx-pilot session --screen-off --seconds 1800` from a recognizable, lit screen. This explicit mode skips the SD read. Wait for `Screen off session active` and confirm `display` reports an off, leased panel. The helper sends no controller input. Keep it running in one terminal while a single controller uses another. Run ordinary commands without a second screen flag. The automated Orbitals runner manages its own lease, so use it separately.
+
+Stop with Ctrl+C or `nx-pilot display --set on`. The session expires after 300 seconds by default, at most 3600. On a network failure the running module restores the panel roughly 20 seconds after the last renewal. HOME may briefly wake the panel before the next renewal. This affects the built-in display only. Sleep settings and external displays are unchanged. To roll back, end the session and reopen the previous Desktop version with the same pairing.

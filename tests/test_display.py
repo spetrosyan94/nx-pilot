@@ -115,3 +115,41 @@ class DisplayTest(unittest.TestCase):
                     send(2,1)
         self.assertEqual(self.ops.count((6,1)),1)
         self.assertNotIn((2,1),self.ops)
+
+    def test_heartbeat_during_blocking_transfer(self):
+        import threading
+        renewed = threading.Event()
+        def transfer(*args):
+            if args == (6,3):
+                renewed.set()
+            return self.call(*args)
+        with c.maintained_display(transfer,True,interval=.005):
+            self.assertTrue(renewed.wait(1))
+            self.assertTrue(self.owned)
+        self.assertFalse(self.owned)
+        self.assertEqual(self.ops[-1],(6,2))
+
+    def test_background_release_aborts_next_input(self):
+        import threading
+        released = threading.Event()
+        def manual(*args):
+            if args == (6,3):
+                self.owned = False
+                released.set()
+                raise RuntimeError('released')
+            return self.call(*args)
+        with self.assertRaisesRegex(RuntimeError,'released'):
+            with c.maintained_display(manual,True,interval=.005) as send:
+                self.assertTrue(released.wait(1))
+                send(2,1)
+        self.assertEqual(self.ops.count((6,1)),1)
+        self.assertNotIn((2,1),self.ops)
+
+    def test_verified_setting(self):
+        with patch.object(c.subprocess,'check_output') as status:
+            for enabled in (True,False):
+                status.return_value=f'Screen off in tests: {enabled}\n'
+                self.assertEqual(c.read_screen_setting(None),enabled)
+            status.return_value='File transfer: ftp'
+            with self.assertRaises(RuntimeError):
+                c.read_screen_setting(5000)

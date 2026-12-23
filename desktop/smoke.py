@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as folder:
         return res.stdout
 
     assert b'Desktop dependencies' in run('--self-test')
-    for cmd in ('orbitals','install-display','audio','pull','run'):
+    for cmd in ('orbitals','install-display','audio','pull','run','session'):
         assert b'usage:' in run(cmd, '--help'), cmd
     card = home/'card'
     contents = card/'atmosphere/contents'

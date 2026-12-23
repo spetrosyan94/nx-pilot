@@ -14,6 +14,7 @@ case "${1:-}" in
   ./nx-pilot audio-setup [--ftp-port PORT]  Register the Mac via MTP or FTP
   ./nx-pilot audio --seconds 60    Receive O2NX metrics from the paired console
   ./nx-pilot audio-report FILE     Summarize a local audio JSONL log
+  ./nx-pilot session --screen-off --seconds 1800  Hold the panel off across commands
   ./nx-pilot display               Check panel state on a 0.2 or newer module
   ./nx-pilot find | info | screen  Locate the paired Switch or inspect it
   ./nx-pilot watch --seconds 30    Capture a sequence without input
