@@ -1,8 +1,10 @@
 ![NX Pilot • On-device testing](docs/cover.png)
 
-# NX Pilot 0.8.6
+# NX Pilot 0.8.7
 
 > **[Open sleep bug](https://github.com/spetrosyan94/nx-pilot/issues/1)** — On firmware 23.6.0, pressing Power with NX Pilot active can crash the system. On affected consoles, stop NX Pilot in Sysmodules → Dynamic before sleep.
+
+Update the Switch module to 0.8.7 so it can release the virtual controller even if the network stops responding. The timer runs separately from screen capture and display control. It still needs the Switch controller service to respond.
 
 Click the Russian or US flag next to the version number to change the desktop language.
 
@@ -50,7 +52,7 @@ The command examples below use the source checkout. To use the installed app and
 
 [Live analysis](docs/audio.md) distinguishes **Active** (at least −36 dBFS), **Weak** (−60 to below −36 dBFS), **Silent** (quiet buffers), **Stalled** (writes stopped) and **Unknown** (insufficient data). It flags possible interruptions. A signal does not confirm speaker output. Only counters leave the console. No audio is recorded.
 
-Desktop 0.8.6 reads legacy data and [updated Ounce2NX builds](integrations/o2nx/README.md). Rebuild each compatible port with both headers to exclude constant offsets from its signal level. Existing installations work for audio. The local display timer requires the updated module and overlay.
+Desktop 0.8.7 reads legacy data and [updated Ounce2NX builds](integrations/o2nx/README.md). Rebuild each compatible port with both headers to exclude constant offsets from its signal level. Existing installations work for audio. The local display timer requires the updated module and overlay.
 
 ### Collect logs and frame dumps
 
@@ -93,7 +95,7 @@ For the graphical installer, see [Desktop](docs/desktop.md). The commands below 
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-git clone --branch 0.8.6 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.8.7 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ```

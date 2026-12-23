@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.7
+
+- A separate timer disconnects the virtual controller 5 seconds after the last virtual input if no app was running or the app matched the bundled DBI profile’s title ID. Other apps keep the 60-second timeout.
+- If a button stays down a second past its requested duration, the timer sends neutral input and disconnects the controller. This also works while the main loop waits for a network or display request, provided the controller service responds.
+- Update the module over USB to get this change. The [sleep crash](https://github.com/spetrosyan94/nx-pilot/issues/1) remains open.
+
 ## 0.8.6
 
 - [Known issue](https://github.com/spetrosyan94/nx-pilot/issues/1) — On firmware 23.6.0, pressing Power with NX Pilot active can crash the system. On affected consoles, stop NX Pilot in Sysmodules → Dynamic before sleep.

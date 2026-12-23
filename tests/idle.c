@@ -1,6 +1,9 @@
 #include "../scripts/autotest/idle.h"
 #include <assert.h>
 int main(void) {
+    assert(pad_idle_ms(0)==5000);
+    assert(pad_idle_ms(0x03db12780bd84000ULL)==5000);
+    assert(pad_idle_ms(1)==60000);
     PilotIdle s={0};
     assert(!handoff_chord(0x400) && !handoff_chord(0x800));
     assert(handoff_chord(0xc00) && handoff_chord(0xc01));

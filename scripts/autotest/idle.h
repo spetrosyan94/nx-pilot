@@ -53,3 +53,9 @@ static inline PanelDecision idle_decide(PilotIdle *s, uint64_t now, bool enabled
         return s->dark ? WAKE_PANEL : KEEP_PANEL;
     return lit ? BLANK_PANEL : KEEP_PANEL;
 }
+
+// HOME and DBI need short navigation bursts. Keep the existing game
+// timeout so loading a level does not cause controller reassignment.
+static inline uint64_t pad_idle_ms(uint64_t title) {
+    return title==0 || title==0x03db12780bd84000ULL ? 5000 : 60000;
+}

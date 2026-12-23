@@ -47,7 +47,7 @@ static PilotIdle idle;
 static bool fs_ready, hid_ready, preference;
 static u64 next_flag, next_panel;
 static PadState pads;
-static bool release_requested;
+static bool release_requested, pressing;
 static void detach(void);
 static bool start_hid(void) {
     if (!hid_ready && R_SUCCEEDED(hidInitialize())) {
@@ -78,7 +78,7 @@ static bool read_idle_flag(void) {
 
 static void idle_poll(void) {
     u64 now=millis();
-    if (now>=next_flag) {
+    if (!pressing && now>=next_flag) {
         next_flag=now+2000;
         preference=read_idle_flag();
         if (preference) start_hid();
@@ -173,14 +173,59 @@ static HiddbgHdlsHandle device;
 static HiddbgHdlsSessionId session;
 static u8 work[4096] __attribute__((aligned(4096)));
 static bool attached;
-static u64 last_input;
+// Only HDLS operations run under this lock. Neither network, SD, capture
+// nor panel requests can hold up the controller deadline.
+static Mutex pad_lock;
+static CondVar pad_changed;
+static Thread guard_thread;
+static u8 guard_stack[0x4000] __attribute__((aligned(4096)));
+static u64 deadline_ms;
+static Result guard_error;
 
-static void detach(void) {
+static bool pad_attached(void) {
+    mutexLock(&pad_lock);
+    bool active=attached;
+    mutexUnlock(&pad_lock);
+    return active;
+}
+
+static void detach_locked(void) {
     if (!attached) return;
+    HiddbgHdlsState neutral={.battery_level=4};
+    hiddbgSetHdlsState(device,&neutral);
     hiddbgDetachHdlsVirtualDevice(device);
     hiddbgReleaseHdlsWorkBuffer(session);
     hiddbgExit();
     attached = false;
+    deadline_ms=0;
+}
+
+static void detach(void) {
+    mutexLock(&pad_lock);
+    detach_locked();
+    condvarWakeOne(&pad_changed);
+    mutexUnlock(&pad_lock);
+}
+
+static void pad_guard(void *arg) {
+    (void)arg;
+    mutexLock(&pad_lock);
+    for (;;) {
+        if (!attached) {
+            condvarWait(&pad_changed,&pad_lock);
+            continue;
+        }
+        u64 now=millis();
+        if (now>=deadline_ms) detach_locked();
+        else condvarWaitTimeout(&pad_changed,&pad_lock,(deadline_ms-now)*1000000ULL);
+    }
+}
+
+static void start_guard(void) {
+    mutexInit(&pad_lock);
+    condvarInit(&pad_changed);
+    guard_error=threadCreate(&guard_thread,pad_guard,NULL,guard_stack,sizeof(guard_stack),42,3);
+    if (R_SUCCEEDED(guard_error)) guard_error=threadStart(&guard_thread);
 }
 
 static Result handoff(u32 *status) {
@@ -189,21 +234,7 @@ static Result handoff(u32 *status) {
     return panel(2,status);
 }
 
-static Result input(u8 index, const u8 *packed) {
-    // Consume the virtual shortcut here, before attaching or sending input.
-    if (packed && handoff_chord((u64)packed[2]<<8)) {
-        u32 ignored;
-        return handoff(&ignored);
-    }
-    idle_poll();
-    if (release_requested || millis()<idle.local_until) return 0x801;
-    static const u64 buttons[] = {HidNpadButton_A, HidNpadButton_B, HidNpadButton_Plus,
-        HidNpadButton_Minus, HidNpadButton_Left, HidNpadButton_Right,
-        HidNpadButton_Up, HidNpadButton_Down, HidNpadButton_X, HidNpadButton_Y,
-        HidNpadButton_L, HidNpadButton_R, HidNpadButton_StickL | HidNpadButton_StickR,
-        HidNpadButton_Minus | HidNpadButton_A, HidNpadButton_ZL, HidNpadButton_ZR,
-        HidNpadButton_StickL, HidNpadButton_StickR, HiddbgNpadButton_Home, HiddbgNpadButton_Capture};
-    if (index >= sizeof(buttons)/sizeof(*buttons)) return 1;
+static Result attach_locked(void) {
     Result rc;
     if (!attached) {
         if (R_FAILED(rc = hiddbgInitialize())) return rc;
@@ -221,6 +252,25 @@ static Result input(u8 index, const u8 *packed) {
         attached = true;
         svcSleepThread(300000000);
     }
+    return 0;
+}
+
+static Result input(u8 index, const u8 *packed, u64 title) {
+    // Consume the virtual shortcut here, before attaching or sending input.
+    if (packed && handoff_chord((u64)packed[2]<<8)) {
+        u32 ignored;
+        return handoff(&ignored);
+    }
+    idle_poll();
+    if (release_requested || millis()<idle.local_until) return 0x801;
+    static const u64 buttons[] = {HidNpadButton_A, HidNpadButton_B, HidNpadButton_Plus,
+        HidNpadButton_Minus, HidNpadButton_Left, HidNpadButton_Right,
+        HidNpadButton_Up, HidNpadButton_Down, HidNpadButton_X, HidNpadButton_Y,
+        HidNpadButton_L, HidNpadButton_R, HidNpadButton_StickL | HidNpadButton_StickR,
+        HidNpadButton_Minus | HidNpadButton_A, HidNpadButton_ZL, HidNpadButton_ZR,
+        HidNpadButton_StickL, HidNpadButton_StickR, HiddbgNpadButton_Home, HiddbgNpadButton_Capture};
+    if (index >= sizeof(buttons)/sizeof(*buttons)) return 1;
+    Result rc;
     HiddbgHdlsState state = {.battery_level=4, .buttons=buttons[index]};
     u64 duration = 120000000;
     if (packed) {
@@ -234,7 +284,20 @@ static Result input(u8 index, const u8 *packed) {
     // DBI can relight the panel on a virtual menu transition. Limit the
     // faster probes to the input and a brief window after its release.
     if (idle.dark) idle.remote_until=millis()+duration/1000000ULL+1000;
-    rc = hiddbgSetHdlsState(device, &state);
+    if (R_FAILED(guard_error)) return guard_error;
+    mutexLock(&pad_lock);
+    rc=attach_locked();
+    if (R_SUCCEEDED(rc)) {
+        rc=hiddbgSetHdlsState(device,&state);
+        if (R_FAILED(rc)) detach_locked();
+        else {
+            deadline_ms=millis()+duration/1000000ULL+1000;
+            condvarWakeOne(&pad_changed);
+        }
+    }
+    mutexUnlock(&pad_lock);
+    if (R_FAILED(rc)) return rc;
+    pressing=true;
     idle.injected=state.buttons;
     if (!idle.enabled && !panel_owned) { svcSleepThread(duration); duration=0; }
     while (duration) {
@@ -246,11 +309,15 @@ static Result input(u8 index, const u8 *packed) {
         if (release_requested) break;
     }
     state = (HiddbgHdlsState){.battery_level=4};
-    Result off = hiddbgSetHdlsState(device, &state);
-    last_input = armGetSystemTick();
+    pressing=false;
+    mutexLock(&pad_lock);
+    Result off=attached ? hiddbgSetHdlsState(device,&state) : 0x1001;
+    if (release_requested || off) detach_locked();
+    else deadline_ms=millis()+pad_idle_ms(title);
+    condvarWakeOne(&pad_changed);
+    mutexUnlock(&pad_lock);
     idle.ignore_until=millis()+100;
     if (release_requested) rc=0x801;
-    if (rc || off) detach();
     return rc ? rc : off;
 }
 
@@ -297,7 +364,7 @@ static void serve(int fd) {
             n=sizeof(failure);
         }
     } else if (cmd[0]==2 && title==expected) {
-        rc=input(cmd[1],NULL);
+        rc=input(cmd[1],NULL,title);
     } else if (cmd[0]==3) { detach(); rc=0; }
     else if (cmd[0]==4) {
         u32 battery=UINT32_MAX;
@@ -307,7 +374,7 @@ static void serve(int fd) {
             psmGetChargerType(&charger);
             psmExit();
         }
-        u32 stats[]={hosversionGet(),battery,(u32)charger,(u32)attached};
+        u32 stats[]={hosversionGet(),battery,(u32)charger,(u32)pad_attached()};
         memcpy(plain+12,stats,sizeof(stats));
         n=sizeof(stats);
         // Legacy clients expect exactly four words. Version is opt-in.
@@ -317,7 +384,7 @@ static void serve(int fd) {
         }
         rc=0;
     } else if (cmd[0]==5 && !cmd[9] && !(cmd[3]&0xf0)) {
-        rc=input(0,cmd);
+        rc=input(0,cmd,title);
     } else if (cmd[0]==6 && cmd[1]<=4 && !expected) {
         u32 state=0;
         rc=cmd[1]==4 ? handoff(&state) : panel(cmd[1],&state);
@@ -349,7 +416,8 @@ static void serve(int fd) {
         mbedtls_gcm_crypt_and_tag(&g,MBEDTLS_GCM_ENCRYPT,n+12,nonce,12,req,sizeof(req),
                                   plain,wire,16,wire+n+12)) goto done;
     u32 len=28+n;
-    if (transfer(fd,(u8 *)&len,4,true)) transfer(fd,wire,len,true);
+    if ((!transfer(fd,(u8 *)&len,4,true) || !transfer(fd,wire,len,true)) &&
+        (cmd[0]==2 || cmd[0]==5)) detach();
 done:
     mbedtls_gcm_free(&g);
 }
@@ -385,6 +453,7 @@ static int listener(int type) {
 }
 
 int main(void) {
+    start_guard();
     int fd=-1, discovery=-1;
     bool sockets=false;
     u64 retry=0;
@@ -393,7 +462,6 @@ int main(void) {
         if (release_requested) { detach(); release_requested=false; }
         if (panel_owned && armTicksToNs(armGetSystemTick()-panel_tick)>=20000000000ULL)
             panel_restore();
-        if (attached && armTicksToNs(armGetSystemTick()-last_input)>60000000000ULL) detach();
         if ((fd<0 || discovery<0) && millis()>=retry) {
             retry=millis()+3000;
             if (!sockets) {
