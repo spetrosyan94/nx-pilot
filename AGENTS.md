@@ -38,7 +38,13 @@ Read docs/audio.md. Respect the separate overlay preference. The Orbitals runner
 
 When behavior changes, review the affected skills, [prompts](docs/prompts.md), README and runbooks together. Check each example against the CLI and keep game-specific findings in local project notes. If the workspace has a shared guide, update its corresponding skills, prompts and docs in the same task.
 
-## Before publishing
+## Documentation only
+
+For changes limited to documentation, links, written instructions, skills or prompts, review the diff and verify affected links and examples. Push the reviewed commit to main without bumping VERSION, adding a release entry to CHANGELOG.md, tagging, building packages, creating a GitHub Release or announcing a version. Verify published links as a guest.
+
+Check what ships. For example, Desktop bundles `docs/cover.png`. If the changes also affect the software or its packages, follow the release steps below.
+
+## Before publishing a release
 
 For each release check the CLI version, README, setup instructions, changelog, testing guide, device notes and affected scenario guides. Distinguish client, overlay and module versions. Document migration and rollback. Check the GitHub About text against shipped features. When publishing is authorized, push the reviewed commit and annotated tag together and verify the remote tag resolves to that commit.
 
@@ -50,9 +56,9 @@ Read [the agent runbook](docs/agents.md) first. Use the paired Desktop binary wh
 
 Keep a baseline and change one factor per run. Record the exact build, route, last confirmed milestone, first failure and rollback. Distinguish a cutscene from responsive gameplay. Keep device-specific evidence private.
 
-## Required release for every NX Pilot change
+## Releasing software and package changes
 
-The repository owner authorizes publication of reviewed NX Pilot changes to this repository. Finish every change, including documentation changes, with the following steps.
+The repository owner authorizes publication of reviewed NX Pilot changes to this repository. For software and package changes, complete the following steps.
 
 1. Update VERSION, the matching CHANGELOG.md section and affected guides. Use one version for Desktop, module and overlay. Keep the Sysmodules name exactly NX Pilot and store the version separately. Never move a published tag.
 2. Run the unit suite and desktop/check_preview.py, validate profiles and inspect the staged diff. Test the package with desktop/smoke.py. State which checks used hardware.
