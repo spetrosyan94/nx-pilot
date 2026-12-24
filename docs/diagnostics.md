@@ -2,7 +2,7 @@
 
 The Switch returns counters on request. Desktop calculates measurements and saves local files. An agent checks the scene, compares runs and investigates causes. No background recorder, database or charts.
 
-## Status in 0.9.4
+## Status in 0.9.5
 
 **Available on the computer since 0.9.0.** The CLI imports sys-clk and frame CSVs, calculates FPS and frame time percentiles, and skips known reports by hash and labels the rest by time and title ID. Commands and file formats are listed below. Versions 0.9.1 and 0.9.2 refine setup and update guidance. The installed 0.9.0 module can stay in place.
 

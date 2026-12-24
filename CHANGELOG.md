@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.5
+
+- If ovlSysmodules is missing, Desktop now asks before downloading [WerWolv’s v1.3.1 release](https://github.com/WerWolv/ovl-sysmodules/releases/tag/v1.3.1). It checks the file size and SHA-256, installs the overlay and continues NX Pilot setup.
+- This works over USB with DBI and directly on a microSD card. Desktop keeps existing copies of ovlSysmodules, even when you remove NX Pilot. If the download fails, follow the [manual steps](docs/install.md).
+
+**Update Desktop only.** Keep your Switch module, NX Pilot overlay and pairing.
+
 ## 0.9.4
 
 - If ovlSysmodules is missing, Desktop links to [WerWolv’s releases](https://github.com/WerWolv/ovl-sysmodules/releases/latest). Copy `ovlSysmodules.ovl` to `sd:/switch/.overlays/ovlSysmodules.ovl` and retry installation.

@@ -33,10 +33,10 @@ def read_package():
         raise ValueError('Invalid NX Pilot package. Download NX Pilot again.') from exc
 
 
-def install(remove=False):
+def install(remove=False, fetch=False):
     package = None if remove else read_package()
     with closing(stage_module.DbiCard()) as card:
-        maintenance.maintain(card, KEY, HOME/'backups', package)
+        maintenance.maintain(card, KEY, HOME/'backups', package, fetch)
 
 
 def import_key(path):
@@ -53,7 +53,7 @@ def command():
     action = sys.argv[1]
     if action in ('--help','-h'):
         print('NX Pilot',VERSION)
-        print('Install: install-module | install-sd ROOT | import-pair FILE | install-display')
+        print('Install: install-module [--with-sysmodules] | install-sd ROOT [--with-sysmodules] | import-pair FILE | install-display')
         print('Control: find info screen watch run input press detach title display session handoff unlock reboot --confirm [--resume] orbitals')
         print('Diagnostics: metrics monitor benchmark diagnostics')
         print('Files: status games pull compare ftp-open ftp-close audio audio-setup audio-report')
@@ -68,7 +68,7 @@ def command():
         control.decode(jpg)
         sys.stdout.buffer.write(jpg)
     elif action == 'install-module':
-        install()
+        install(fetch=sys.argv[2:] == ['--with-sysmodules'])
     elif action == 'remove-switch':
         if sys.argv[2:] != ['--confirm']:
             raise ValueError('Stop NX Pilot and use remove-switch --confirm to remove it via DBI.')
@@ -77,7 +77,7 @@ def command():
         template, display, version = read_package()
         validate_package(template, display, version)
         install_sd(Path(sys.argv[2]), stage_module.TID, maintenance.metadata(VERSION),
-                   template, KEY, display)
+                   template, KEY, display, fetch=sys.argv[3:] == ['--with-sysmodules'])
         print('Verified. Eject the card safely. Enable NX Pilot in Sysmodules → Dynamic.')
     elif action == 'import-pair':
         import_key(Path(sys.argv[2]))

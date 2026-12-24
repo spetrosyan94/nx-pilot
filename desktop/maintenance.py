@@ -3,7 +3,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
-from pairing import MISSING, SYSMODULES, pair, personalize, validate_package
+from pairing import BLOCKED, download_sysmodules, MISSING, SYSMODULES, pair, personalize, validate_package
 import stage_module as stage
 
 BASE = stage.BASE
@@ -87,7 +87,7 @@ def delete(card, path, expected):
         raise IOError('Could not remove '+path)
 
 
-def maintain(card, key, backups, package=None):
+def maintain(card, key, backups, package=None, fetch=False):
     remove = package is None
     if not card.is_dir('/atmosphere/contents'):
         raise ValueError('Missing Atmosphère')
@@ -97,8 +97,16 @@ def maintain(card, key, backups, package=None):
     else:
         template, overlay, version = package
         validate_package(template, overlay, version)
-        if not card.exists(SYSMODULES) or card.is_dir(SYSMODULES):
-            raise ValueError(MISSING)
+        if card.is_dir(SYSMODULES) or (card.exists('/switch/.overlays') and not card.is_dir('/switch/.overlays')):
+            raise ValueError(BLOCKED)
+        if not card.exists(SYSMODULES) and not stage.sysmodules_present(card):
+            if not fetch:
+                raise ValueError(MISSING)
+            body = download_sysmodules()
+            try:
+                stage.add_sysmodules(card, body)
+            except Exception as exc:
+                raise IOError('Check ovlSysmodules.ovl on the card before retrying. The write could not be verified.') from exc
         wanted = {stage.OVERLAY:overlay, META:metadata(version), MODULE:personalize(template,pair(key))}
         changes = {p:data for p,data in wanted.items() if old[p]!=data}
     saved = backup(backups,old) if any(old[p] is not None for p in changes) else None

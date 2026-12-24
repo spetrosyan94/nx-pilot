@@ -1,4 +1,4 @@
-"""Create only the two files for the optional NX Pilot overlay entry via DBI."""
+"""Create NX Pilot files and optional ovlSysmodules via DBI."""
 from contextlib import closing
 from io import BytesIO
 import json
@@ -19,6 +19,38 @@ META = json.dumps(dict(name='NX Pilot', tid=TID, requires_reboot=False)).encode(
 def add(c, path, data=None):
     if path not in (BASE, BASE+'/exefs.nsp', BASE+'/toolbox.json', OVERLAY, '/config/nx-pilot-audio.bin') or c.exists(path):
         raise ValueError('destination must be new and dedicated to NX Pilot')
+    _create(c, path, data)
+
+
+def sysmodules_present(c):
+    # DBI lookup uses exact names even on a case-insensitive card.
+    folder = '/switch/.overlays'
+    if not c.is_dir(folder):
+        if any(name.casefold() == '.overlays' for name in c.list('/switch')):
+            raise ValueError('Unsafe overlay path')
+        return False
+    for name in c.list(folder):
+        if name.casefold() == 'ovlsysmodules.ovl':
+            if c.is_dir(folder+'/'+name):
+                raise ValueError('Unsafe overlay path')
+            return True
+    return False
+
+
+def add_sysmodules(c, data):
+    folder = '/switch/.overlays'
+    path = folder + '/ovlSysmodules.ovl'
+    c.cache.clear()
+    if not c.exists(folder):
+        if sysmodules_present(c):
+            raise ValueError('Unsafe overlay path')
+        _create(c, folder, None)
+    if not c.is_dir(folder) or c.exists(path) or sysmodules_present(c):
+        raise ValueError('Unsafe overlay path')
+    _create(c, path, data)
+
+
+def _create(c, path, data):
     parent_path, name = path.rsplit('/',1)
     parent = c.lookup(parent_path)[0]
     folder = data is None

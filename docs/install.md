@@ -1,12 +1,12 @@
-# NX Pilot Desktop 0.9.4
+# NX Pilot Desktop 0.9.5
 
 [English](#english) · [Русский](#русский)
 
 ## English
 
-**You need** Atmosphère and ovlSysmodules on your Switch. USB installation also requires DBI. The desktop app includes everything it needs from Python. No Docker required.
+**You need** Atmosphère and a working overlay loader on your Switch. Desktop can install ovlSysmodules if it’s missing. USB installation also requires DBI. The desktop app includes everything it needs from Python. No Docker required.
 
-**Missing ovlSysmodules?** Check for `sd:/switch/.overlays/ovlSysmodules.ovl` first. Some setups already include it. If missing, download `ovlSysmodules.ovl` from [WerWolv’s latest release](https://github.com/WerWolv/ovl-sysmodules/releases/latest), copy it to that path using DBI MTP or a card reader, and retry. Create the `.overlays` folder if needed.
+**Missing ovlSysmodules?** For USB or microSD, click **Yes** to let Desktop download ovlSysmodules v1.3.1 from WerWolv, check its size and SHA-256, install it and continue setup. Desktop keeps your existing copy of ovlSysmodules. Removing NX Pilot keeps ovlSysmodules. If you cancel or the download fails, copy [ovlSysmodules.ovl from WerWolv](https://github.com/WerWolv/ovl-sysmodules/releases/latest) to `sd:/switch/.overlays/ovlSysmodules.ovl` and retry. Create the folder if needed.
 
 1. **Computer.** Download the package for your OS from [Releases](https://github.com/spetrosyan94/nx-pilot/releases/latest). Extract the ZIP on Mac or Windows. Open `NX Pilot.app` on Mac or `nx-pilot.exe` on Windows. On Linux, allow `NX-Pilot.AppImage` to run as a program and open it.
 2. **Switch.** If NX Pilot is installed on the Switch and paired with this computer, skip to step 3. A saved key alone does not confirm installation. Moving from the source client? Click **Advanced settings → Import pair.bin**, select your old `build/autotest/pair.bin` and continue to step 3 if the module is installed. For a new installation, connect via USB, open **DBI → Run MTP responder** on the Switch and click **Install / Update NX Pilot** on the computer. The module and overlay install together. Wait for **Verified**, then exit DBI.
@@ -22,9 +22,9 @@
 
 ## Русский
 
-**На Switch нужны** Atmosphère и ovlSysmodules. Для установки через USB также нужен DBI. На компьютере отдельно устанавливать Python и Docker не нужно.
+**На Switch нужны** Atmosphère и работающий загрузчик оверлеев. Если ovlSysmodules отсутствует, Desktop предложит его установить. Для установки через USB также нужен DBI. На компьютере отдельно устанавливать Python и Docker не нужно.
 
-**Нет ovlSysmodules?** Проверь файл `sd:/switch/.overlays/ovlSysmodules.ovl`. Он уже может быть в сборке. Если файла нет, скачай `ovlSysmodules.ovl` из [последнего релиза WerWolv](https://github.com/WerWolv/ovl-sysmodules/releases/latest), скопируй по этому пути через DBI MTP или картридер и повтори установку. При необходимости создай папку `.overlays`.
+**Нет ovlSysmodules?** При установке через USB или с карты нажми **Да**. Desktop скачает ovlSysmodules v1.3.1 из репозитория WerWolv, проверит размер и SHA-256, установит файл и продолжит установку NX Pilot. Существующий файл ovlSysmodules.ovl сохранится, в том числе при удалении NX Pilot. Если отменишь загрузку или она не удастся, скачай [ovlSysmodules.ovl у WerWolv](https://github.com/WerWolv/ovl-sysmodules/releases/latest), скопируй в `sd:/switch/.overlays/ovlSysmodules.ovl` и повтори установку. При необходимости создай папку.
 
 1. **На компьютере.** Скачай файл для своей системы из [Releases](https://github.com/spetrosyan94/nx-pilot/releases/latest). На Mac и Windows распакуй ZIP. На Mac открой `NX Pilot.app`, на Windows — `nx-pilot.exe`. На Linux разреши запуск `NX-Pilot.AppImage` в свойствах файла и открой его.
 2. **На Switch.** Если NX Pilot уже установлен на Switch и сопряжён с этим компьютером, переходи к шагу 3. Наличие ключа на компьютере само по себе не подтверждает установку. При переходе с исходного клиента нажми **Дополнительные настройки → Импортировать pair.bin**, выбери старый файл `build/autotest/pair.bin` и переходи к шагу 3, если модуль уже установлен. При первой установке подключи Switch по USB, открой **DBI → Run MTP responder** и нажми **Установить / обновить NX Pilot** на компьютере. Модуль и оверлей установятся вместе. Дождись сообщения об успешной проверке и выйди из DBI.

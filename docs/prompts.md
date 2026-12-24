@@ -18,7 +18,7 @@ Replace the bracketed text with your local paths or test goal.
 
 > Help me check whether NX Pilot is installed or only the pairing key remains. Explain the next step in my Desktop language. Do not install anything or change pairing.
 
-> Check whether my card has ovlSysmodules. If missing, show the official download and destination from the [setup guide](install.md#english).
+> Install NX Pilot and, if missing, let Desktop download and verify ovlSysmodules. Keep any existing copy. Show the [manual steps](install.md#english) if the download fails.
 
 > Update NX Pilot over USB using my paired Desktop. Keep the module running during DBI MTP. Report the version on the card separately from the version running after activation.
 

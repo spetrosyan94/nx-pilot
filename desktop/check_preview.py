@@ -3,15 +3,15 @@ import os
 import sys
 import tempfile
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 os.environ['QT_QPA_PLATFORM'] = 'offscreen'
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QProcess, QTimer
 from languages import result_message
 from window import Pilot
-from pairing import MISSING, RELEASES, SYSMODULES
+from pairing import FAILED, MISSING, RELEASES, SYSMODULES
 
 app = QApplication([])
 with tempfile.TemporaryDirectory() as folder:
@@ -41,7 +41,25 @@ with tempfile.TemporaryDirectory() as folder:
             if not paired:
                 assert action in hint and 'DBI' in hint and 'MTP' in hint
             for command in ('install-module', 'install-sd'):
-                window.result = (command, MISSING, True)
+                args = [command] + (['example card'] if command == 'install-sd' else [])
+                proc = Mock()
+                proc.arguments.return_value = args
+                proc.readAllStandardOutput.return_value = MISSING.encode()
+                window.cmd = command
+                with patch.object(window,'proc',proc):
+                    QTimer.singleShot(0,cancel)
+                    window.done(1,QProcess.NormalExit)
+                    positive,default,text = inspected.pop()
+                    assert default == dismiss and 'WerWolv' in text and '1.3.1' in text
+                    proc.start.assert_not_called()
+                    with patch.object(window,'confirm',return_value=True):
+                        window.done(1,QProcess.NormalExit)
+                        proc.start.assert_called_once_with(sys.executable,args+['--with-sysmodules'])
+                    proc.arguments.return_value = args+['--with-sysmodules']
+                    proc.readAllStandardOutput.return_value = FAILED.encode()
+                    window.done(1,QProcess.NormalExit)
+                    proc.start.assert_called_once()
+                assert window.result == (command, FAILED, True)
                 window.refresh_status()
                 assert window.status.openExternalLinks()
                 assert f'href="{RELEASES}"' in window.status.text()

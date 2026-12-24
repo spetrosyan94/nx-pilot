@@ -1,7 +1,7 @@
 """Desktop labels and command results. Keep command-line output unchanged."""
 import json
 import re
-from pairing import MISSING, RELEASES, SYSMODULES
+from pairing import BLOCKED, FAILED, MISSING, RELEASES, SYSMODULES
 
 RU = {
     'Connect one Switch and run DBI > Run MTP responder.': 'Подключите одну консоль Switch и выберите в DBI «Запустить MTP соединение».',
@@ -73,6 +73,14 @@ RU = {
     'Backup failed': 'Не удалось создать резервную копию',
     'Missing Atmosphère': 'Не найдена Atmosphère',
     'Invalid NX Pilot package. Download NX Pilot again.': 'Пакет NX Pilot повреждён. Скачайте NX Pilot заново.',
+    'Check ovlSysmodules.ovl on the card before retrying. The write could not be verified.':
+        'Не удалось проверить запись. Перед повторной установкой проверьте ovlSysmodules.ovl на карте.',
+    BLOCKED: 'Проверьте путь к ovlSysmodules на карте. Файл не заменён.',
+    'Unsafe overlay path': 'Проверьте путь к оверлею на карте.',
+    'Install ovlSysmodules': 'Установка ovlSysmodules',
+    'Installing ovlSysmodules and NX Pilot…': 'Установка ovlSysmodules и NX Pilot…',
+    'ovlSysmodules is missing. Download v1.3.1 from WerWolv on GitHub, verify it and install it on the card? NX Pilot setup will continue automatically.':
+        'Нет ovlSysmodules. Скачать версию 1.3.1 из репозитория WerWolv на GitHub, проверить и установить на карту? Установка NX Pilot продолжится автоматически.',
     MISSING: (f'Нет ovlSysmodules. Скачайте ovlSysmodules.ovl со страницы {RELEASES} '
               f'и скопируйте в sd:{SYSMODULES}. Повторите установку.'),
     'Operation interrupted. Check the card and private backup.': 'Операция прервана. Проверьте карту и резервную копию.',
@@ -83,6 +91,9 @@ RU = {
     'Module': 'Модуль', 'Virtual controller': 'Виртуальный контроллер',
     'connected': 'подключён', 'disconnected': 'отключён',
 }
+
+
+RU[FAILED] = 'Ошибка загрузки или проверки файла. ' + RU[MISSING]
 
 
 def translate(text, language):

@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 from math import sin, cos, pi
-from pairing import MISSING, RELEASES
+from pairing import FAILED, MISSING, RELEASES
 from languages import translate, result_message
 from PySide6.QtCore import QProcess, Qt, QTimer, QLocale, QSettings, QPointF, QSize
 from PySide6.QtGui import QPixmap, QPainter, QColor, QIcon, QPolygonF
@@ -175,13 +175,14 @@ class Pilot(QWidget):
 
     def refresh_status(self):
         # Only the built-in installation hint may contain an active link.
-        missing = self.result in (('install-module', MISSING, True), ('install-sd', MISSING, True))
+        missing = bool(self.result and self.result[0] in ('install-module', 'install-sd')
+                       and self.result[1] in (MISSING, FAILED) and self.result[2])
         self.status.setTextFormat(Qt.RichText if missing else Qt.PlainText)
         self.status.setOpenExternalLinks(missing)
         self.status.setTextInteractionFlags(Qt.TextBrowserInteraction if missing else Qt.TextSelectableByMouse)
         text = result_message(*self.result, self.language) if self.result else self.local(self.message)
         if missing:
-            text = text.replace(RELEASES, f'<a href="{RELEASES}">GitHub</a>')
+            text = text.replace(RELEASES, f'<a style="color:#67e1c7" href="{RELEASES}">GitHub</a>')
         self.status.setText(text)
 
     def change_language(self, language):
@@ -294,9 +295,12 @@ class Pilot(QWidget):
             return
         if not getattr(sys,'frozen',False):
             args.insert(0,str(Path(__file__).with_name('client.py')))
+        self.run_command(cmd, args)
+
+    def run_command(self, cmd, args):
         self.cmd = cmd
         self.buttons.setEnabled(False)
-        self.set_status('Working…')
+        self.set_status('Installing ovlSysmodules and NX Pilot…' if args[-1] == '--with-sysmodules' else 'Working…')
         self.proc.start(sys.executable,args)
 
     def failed(self, error):
@@ -312,6 +316,12 @@ class Pilot(QWidget):
             code = 1
         if text and not code and self.cmd.startswith('install'):
             text = text.splitlines()[-1]
+        args = self.proc.arguments()
+        if (code and self.cmd in ('install-module', 'install-sd') and text == MISSING
+                and args[-1:] != ['--with-sysmodules'] and self.confirm('Install ovlSysmodules',
+                    'ovlSysmodules is missing. Download v1.3.1 from WerWolv on GitHub, verify it and install it on the card? NX Pilot setup will continue automatically.')):
+            self.run_command(self.cmd, args + ['--with-sysmodules'])
+            return
         self.result = (self.cmd, text, bool(code))
         self.refresh_status()
 

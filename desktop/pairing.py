@@ -8,6 +8,30 @@ MISSING = (f'ovlSysmodules is missing. Download ovlSysmodules.ovl from {RELEASES
            f'and copy it to sd:{SYSMODULES}. Then retry installation.')
 
 
+DOWNLOAD = RELEASES.removesuffix('latest') + 'download/v1.3.1/ovlSysmodules.ovl'
+SIZE = 393272
+SHA256 = '77cff027c18ff704f0af9cbd6f3775d6d7dccfe27f55344d55a7acd2ecca1b5a'
+FAILED = 'Download or verification failed. ' + MISSING
+BLOCKED = 'Check the ovlSysmodules path on the card. No file was replaced.'
+
+
+def download_sysmodules():
+    import http.client
+    import ssl
+    import urllib.request
+    import certifi
+    try:
+        context = ssl.create_default_context(cafile=certifi.where())
+        with urllib.request.urlopen(DOWNLOAD, timeout=20, context=context) as response:
+            data = response.read(SIZE + 1)
+            if (response.url.startswith('https://') and len(data) == SIZE and
+                    hashlib.sha256(data).hexdigest() == SHA256):
+                return data
+    except (OSError, EOFError, ValueError, http.client.HTTPException) as exc:
+        raise ValueError(FAILED) from exc
+    raise ValueError(FAILED)
+
+
 def validate_package(template, overlay, version):
     marker = version.encode()
     if (not template.startswith(b'PFS0') or b'NX Pilot '+marker not in template or
@@ -49,7 +73,7 @@ def pair(path):
     return key
 
 
-def install_sd(root, tid, metadata, template, key_path, display):
+def install_sd(root, tid, metadata, template, key_path, display, fetch=False):
     """Fresh installation only. Never replace a module or follow a card symlink."""
     contents = root/'atmosphere/contents'
     overlay = root/SYSMODULES.lstrip('/')
@@ -61,10 +85,28 @@ def install_sd(root, tid, metadata, template, key_path, display):
     dest_overlay = overlay.with_name('nx-pilot.ovl')
     if overlay.resolve() != root.resolve()/'switch/.overlays/ovlSysmodules.ovl' or dest_overlay.is_symlink():
         raise ValueError('Unsafe overlay path')
-    if not overlay.is_file():
-        raise ValueError(MISSING)
     if dest_overlay.exists() and dest_overlay.read_bytes() != display:
         raise FileExistsError('Different overlay found. Back it up before updating.')
+    if not overlay.is_file():
+        if overlay.exists() or overlay.is_symlink():
+            raise ValueError(BLOCKED)
+        if not fetch:
+            raise ValueError(MISSING)
+        body = download_sysmodules()
+        overlay.parent.mkdir(parents=True, exist_ok=True)
+        if overlay.resolve() != root.resolve()/SYSMODULES.lstrip('/'):
+            raise ValueError(BLOCKED)
+        with overlay.open('xb') as output:
+            try:
+                output.write(body)
+                output.flush()
+                os.fsync(output.fileno())
+            except OSError:
+                output.close()
+                overlay.unlink()
+                raise
+        if overlay.read_bytes() != body:
+            raise IOError('Readback failed: '+overlay.name)
     data = personalize(template, pair(key_path))
     target.mkdir()
     files = [(target/'exefs.nsp', data), (target/'toolbox.json', metadata)]

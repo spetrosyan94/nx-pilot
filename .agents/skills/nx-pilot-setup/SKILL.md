@@ -7,7 +7,7 @@ description: Check NX Pilot installation, pairing or first connection when setti
 
 Read [the shared checks](../../../docs/prompts.md#before-a-run) before using the console.
 
-Check for `sd:/switch/.overlays/ovlSysmodules.ovl` before suggesting a download. If missing, follow the link in Desktop 0.9.4 or the installation guide, copy the file and retry. Handle wrong roots and invalid packages separately.
+Desktop 0.9.5 offers to download and verify missing ovlSysmodules. Use `--with-sysmodules` for authorized CLI installation only. Preserve existing copies. Follow the [manual steps](../../../docs/install.md#english) if downloading fails.
 
 1. Follow [installation](../../../docs/install.md). Identify the installed client and run `--version`. Desktop and the source launcher keep separate pairing files. Reuse the paired client. Never print or copy a key into chat.
 2. A saved key selects the Desktop hint and may survive removal. For a first install use USB and DBI MTP, then enable the module after verification. For an update close the overlay and keep the module running during DBI MTP. Exit DBI after verification. Restart the module to activate the update and verify with `info`. Stop the module before removal. Use the labels in the selected language.
