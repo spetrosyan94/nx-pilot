@@ -1,6 +1,7 @@
 from pathlib import Path
 import sys
 from math import sin, cos, pi
+from pairing import MISSING, RELEASES
 from languages import translate, result_message
 from PySide6.QtCore import QProcess, Qt, QTimer, QLocale, QSettings, QPointF, QSize
 from PySide6.QtGui import QPixmap, QPainter, QColor, QIcon, QPolygonF
@@ -114,8 +115,6 @@ class Pilot(QWidget):
         self.status.setObjectName('hint')
         self.status.setWordWrap(True)
         self.status.setAlignment(Qt.AlignCenter)
-        self.status.setTextFormat(Qt.PlainText)
-        self.status.setTextInteractionFlags(Qt.TextSelectableByMouse)
         grid.addWidget(self.status,0,0,1,2)
         self.more = more = QPushButton()
         more.setObjectName('more')
@@ -175,8 +174,15 @@ class Pilot(QWidget):
         self.refresh_status()
 
     def refresh_status(self):
-        self.status.setText(result_message(*self.result, self.language)
-                            if self.result else self.local(self.message))
+        # Only the built-in installation hint may contain an active link.
+        missing = self.result in (('install-module', MISSING, True), ('install-sd', MISSING, True))
+        self.status.setTextFormat(Qt.RichText if missing else Qt.PlainText)
+        self.status.setOpenExternalLinks(missing)
+        self.status.setTextInteractionFlags(Qt.TextBrowserInteraction if missing else Qt.TextSelectableByMouse)
+        text = result_message(*self.result, self.language) if self.result else self.local(self.message)
+        if missing:
+            text = text.replace(RELEASES, f'<a href="{RELEASES}">GitHub</a>')
+        self.status.setText(text)
 
     def change_language(self, language):
         self.language = language

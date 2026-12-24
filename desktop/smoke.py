@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory() as folder:
         res = subprocess.run([sys.argv[1], *args], env=env, capture_output=True, timeout=45)
         if (res.returncode == 0) != success:
             raise RuntimeError((args, res.stderr.decode(errors='replace')))
-        return res.stdout
+        return res.stdout if success else res.stderr
 
     assert b'Desktop dependencies' in run('--self-test')
     for cmd in ('orbitals','install-display','audio','pull','run','session','reboot','unlock','handoff'):
@@ -29,6 +29,8 @@ with tempfile.TemporaryDirectory() as folder:
     contents.mkdir(parents=True)
     overlay = card/'switch/.overlays/ovlSysmodules.ovl'
     overlay.parent.mkdir(parents=True)
+    assert b'https://github.com/WerWolv/ovl-sysmodules/releases/latest' in run('install-sd',card,success=False)
+    assert not (home/'.nx-pilot/build/autotest/pair.bin').exists()
     overlay.touch()
     run('install-sd',card)
     assert overlay.with_name('nx-pilot.ovl').read_bytes()[16:20] == b'NRO0'

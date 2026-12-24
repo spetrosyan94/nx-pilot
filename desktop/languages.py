@@ -1,6 +1,7 @@
 """Desktop labels and command results. Keep command-line output unchanged."""
 import json
 import re
+from pairing import MISSING, RELEASES, SYSMODULES
 
 RU = {
     'Connect one Switch and run DBI > Run MTP responder.': 'Подключите одну консоль Switch и выберите в DBI «Запустить MTP соединение».',
@@ -66,12 +67,14 @@ RU = {
     'pairing data missing': 'Нет данных сопряжения',
     'Import the original pair.bin first.': 'Сначала импортируйте исходный файл pair.bin.',
     'Module does not match this pairing. No changes made.': 'Ключ не подходит к модулю. Изменений нет.',
-    'Choose the microSD root with Atmosphère and ovlSysmodules.': 'Выберите корень microSD с Atmosphère и ovlSysmodules.',
+    'Choose the microSD root containing atmosphere/contents.': 'Выберите корень microSD с папкой atmosphere/contents.',
     'Existing module directory. Import its pair.bin instead.': 'Модуль уже установлен. Импортируйте его pair.bin.',
     'Different overlay found. Back it up before updating.': 'Обнаружен другой оверлей. Перед обновлением сохраните его копию.',
     'Backup failed': 'Не удалось создать резервную копию',
     'Missing Atmosphère': 'Не найдена Atmosphère',
-    'Missing ovlSysmodules or invalid package': 'Отсутствует ovlSysmodules или повреждён пакет',
+    'Invalid NX Pilot package. Download NX Pilot again.': 'Пакет NX Pilot повреждён. Скачайте NX Pilot заново.',
+    MISSING: (f'Нет ovlSysmodules. Скачайте ovlSysmodules.ovl со страницы {RELEASES} '
+              f'и скопируйте в sd:{SYSMODULES}. Повторите установку.'),
     'Operation interrupted. Check the card and private backup.': 'Операция прервана. Проверьте карту и резервную копию.',
     'timed out': 'Время ожидания истекло',
     'Private backup': 'Резервная копия',

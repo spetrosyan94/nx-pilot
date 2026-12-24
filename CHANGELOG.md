@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.4
+
+- If ovlSysmodules is missing, Desktop links to [WerWolv’s releases](https://github.com/WerWolv/ovl-sysmodules/releases/latest). Copy `ovlSysmodules.ovl` to `sd:/switch/.overlays/ovlSysmodules.ovl` and retry installation.
+- The [English and Russian instructions](docs/install.md) cover both USB through DBI and direct microSD installation. Desktop reports an invalid NX Pilot package or an incorrect microSD root separately.
+
+**Update Desktop only.** Keep your Switch module, NX Pilot overlay and pairing.
+
 ## 0.9.3
 
 The README now links to the [NX Pilot thread on GBAtemp](https://gbatemp.net/threads/nx-pilot-automate-tests-on-a-real-switch-from-macos-windows-or-linux.687913/) for release notes, setup questions and bug reports.

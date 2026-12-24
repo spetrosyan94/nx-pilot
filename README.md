@@ -1,4 +1,4 @@
-# NX Pilot 0.9.3
+# NX Pilot 0.9.4
 
 **Pair your Switch once. Run a calibrated test with one prompt.**
 
@@ -112,7 +112,7 @@ For the graphical installer, see [Desktop](docs/desktop.md). The commands below 
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-git clone --branch 0.9.3 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.9.4 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ```

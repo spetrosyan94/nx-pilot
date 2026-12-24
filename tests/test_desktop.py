@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'desktop'))
-from pairing import SLOT, install_sd, pair, personalize
+from pairing import MISSING, SYSMODULES, SLOT, install_sd, pair, personalize
 
 
 class DesktopTests(unittest.TestCase):
@@ -45,12 +45,16 @@ class DesktopTests(unittest.TestCase):
     def test_new_card_only(self):
         def install():
             install_sd(self.root,'test',b'{}',self.template,self.key,b"display")
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, 'microSD root'):
             install()
         contents = self.root/'atmosphere/contents'
         contents.mkdir(parents=True)
         overlay = self.root/'switch/.overlays/ovlSysmodules.ovl'
         overlay.parent.mkdir(parents=True)
+        with self.assertRaises(ValueError) as error:
+            install()
+        self.assertEqual(str(error.exception), MISSING)
+        self.assertFalse(self.key.exists())
         overlay.touch()
         display = overlay.with_name("nx-pilot.ovl")
         display.write_bytes(b"old")
@@ -112,6 +116,21 @@ class MaintenanceTests(unittest.TestCase):
             self.files[p] = data
         with patch.object(m.stage,'add',add), patch.object(m,'personalize',lambda _,k:b'PFS0'+k+b'new'):
             m.maintain(self.card,self.key,self.backups,self.package)
+
+    def test_missing_sysmodules_or_directory(self):
+        for directory in (False, True):
+            self.files.pop(SYSMODULES, None)
+            if directory:
+                self.files[SYSMODULES] = None
+            before = self.files.copy()
+            with self.assertRaises(ValueError) as error:
+                self.apply()
+            self.assertEqual(str(error.exception), MISSING)
+            self.assertEqual(self.files, before)
+            self.assertFalse(self.backups.exists())
+        self.package = (b'bad', self.display, '1.0')
+        with self.assertRaisesRegex(ValueError, 'Invalid NX Pilot package'):
+            self.apply()
 
     def test_activation_hint_uses_card_even_with_saved_key(self):
         del self.files[self.m.MODULE]

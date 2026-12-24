@@ -3,7 +3,7 @@ import os
 import sys
 from contextlib import closing
 from pathlib import Path
-from pairing import personalize, install_sd
+from pairing import personalize, install_sd, validate_package
 
 FROZEN = getattr(sys, 'frozen', False)
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,14 +23,18 @@ KEY = HOME / 'build/autotest/pair.bin'
 
 def overlay_data():
     path = ASSETS/'nx-pilot.ovl' if FROZEN else stage_module.DISPLAY_BIN
-    data = path.read_bytes()
-    if data[16:20] != b'NRO0':
-        raise ValueError('Invalid NX Pilot overlay')
-    return data
+    return path.read_bytes()
+
+
+def read_package():
+    try:
+        return (ASSETS/'module.template').read_bytes(), overlay_data(), VERSION
+    except OSError as exc:
+        raise ValueError('Invalid NX Pilot package. Download NX Pilot again.') from exc
 
 
 def install(remove=False):
-    package = None if remove else ((ASSETS/'module.template').read_bytes(), overlay_data(), VERSION)
+    package = None if remove else read_package()
     with closing(stage_module.DbiCard()) as card:
         maintenance.maintain(card, KEY, HOME/'backups', package)
 
@@ -70,8 +74,10 @@ def command():
             raise ValueError('Stop NX Pilot and use remove-switch --confirm to remove it via DBI.')
         install(remove=True)
     elif action == 'install-sd':
+        template, display, version = read_package()
+        validate_package(template, display, version)
         install_sd(Path(sys.argv[2]), stage_module.TID, maintenance.metadata(VERSION),
-                   (ASSETS/'module.template').read_bytes(), KEY, overlay_data())
+                   template, KEY, display)
         print('Verified. Eject the card safely. Enable NX Pilot in Sysmodules → Dynamic.')
     elif action == 'import-pair':
         import_key(Path(sys.argv[2]))
@@ -122,6 +128,8 @@ if __name__ == '__main__':
     control.BASE = KEY.parent
     pilot_audio.CONFIG = KEY.parent/'audio.bin'
     pilot_logs.LOGS = HOME/'build/logs'
+    if sys.stderr:
+        sys.stderr.reconfigure(encoding='utf-8')
     if sys.stdout:
         sys.stdout.reconfigure(encoding='utf-8')
     if len(sys.argv) > 1:

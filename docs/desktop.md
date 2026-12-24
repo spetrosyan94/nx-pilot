@@ -1,4 +1,4 @@
-# NX Pilot Desktop 0.9.3
+# NX Pilot Desktop 0.9.4
 
 [Diagnostics commands](diagnostics.md) use the same pairing as Desktop. Live sampling requires module 0.9.0 or later. Offline commands run without a Switch.
 
@@ -49,7 +49,7 @@ Run `python desktop/check_preview.py` with the desktop dependencies installed. I
 
 ## Publishing
 
-Push a version tag such as `0.9.3` or `v0.9.3` matching the Desktop version and a single `## 0.9.3` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
+Push a version tag such as `0.9.4` or `v0.9.4` matching the Desktop version and a single `## 0.9.4` heading in CHANGELOG.md. Desktop packages publishes a GitHub Release after all three platforms pass. Branch builds and manual runs only produce Actions artifacts.
 
 ## Local control
 

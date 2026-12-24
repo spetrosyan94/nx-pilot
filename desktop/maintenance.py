@@ -3,7 +3,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
-from pairing import pair, personalize
+from pairing import MISSING, SYSMODULES, pair, personalize, validate_package
 import stage_module as stage
 
 BASE = stage.BASE
@@ -96,11 +96,9 @@ def maintain(card, key, backups, package=None):
         changes = {p:None for p in FILES if old[p] is not None}
     else:
         template, overlay, version = package
-        marker = version.encode()
-        if (not card.exists('/switch/.overlays/ovlSysmodules.ovl') or
-                not template.startswith(b'PFS0') or b'NX Pilot '+marker not in template or
-                overlay[16:20]!=b'NRO0' or marker not in overlay):
-            raise ValueError('Missing ovlSysmodules or invalid package')
+        validate_package(template, overlay, version)
+        if not card.exists(SYSMODULES) or card.is_dir(SYSMODULES):
+            raise ValueError(MISSING)
         wanted = {stage.OVERLAY:overlay, META:metadata(version), MODULE:personalize(template,pair(key))}
         changes = {p:data for p,data in wanted.items() if old[p]!=data}
     saved = backup(backups,old) if any(old[p] is not None for p in changes) else None

@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 from PySide6.QtCore import QTimer
 from languages import result_message
 from window import Pilot
+from pairing import MISSING, RELEASES, SYSMODULES
 
 app = QApplication([])
 with tempfile.TemporaryDirectory() as folder:
@@ -39,6 +40,15 @@ with tempfile.TemporaryDirectory() as folder:
             assert ('Sysmodules' in hint) == paired
             if not paired:
                 assert action in hint and 'DBI' in hint and 'MTP' in hint
+            for command in ('install-module', 'install-sd'):
+                window.result = (command, MISSING, True)
+                window.refresh_status()
+                assert window.status.openExternalLinks()
+                assert f'href="{RELEASES}"' in window.status.text()
+                assert 'sd:' + SYSMODULES in window.status.text()
+                assert ('Повторите' if button == ru else 'retry') in window.status.text()
+                window.set_status(hint)
+                assert not window.status.openExternalLinks()
             QTimer.singleShot(0, cancel)
             window.start('install-module')
             positive, default, text = inspected.pop()
