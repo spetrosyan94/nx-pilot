@@ -1,4 +1,4 @@
-# NX Pilot Desktop 0.9.2
+# NX Pilot Desktop 0.9.3
 
 [English](#english) · [Русский](#русский)
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.3
+
+The README now links to the [NX Pilot thread on GBAtemp](https://gbatemp.net/threads/nx-pilot-automate-tests-on-a-real-switch-from-macos-windows-or-linux.687913/) for release notes, setup questions and bug reports.
+
+**No update needed.** You can keep your current Desktop, Switch module, overlay and pairing.
+
 ## 0.9.2
 
 - You can leave NX Pilot running during a [USB update](docs/install.md#english). Close the overlay and start DBI’s MTP responder.

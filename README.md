@@ -1,4 +1,4 @@
-# NX Pilot 0.9.2
+# NX Pilot 0.9.3
 
 **Pair your Switch once. Run a calibrated test with one prompt.**
 
@@ -28,7 +28,7 @@ With a calibrated plan, replace the path below with yours.
 
 Experimental live sampling requires module 0.9.0 or later. It reports physical memory pools and core 3 activity. See the [plan for live game FPS and GPU monitoring](docs/diagnostics.md).
 
-[Watch a 32-second demo](https://boosty.to/solidhard1/posts/61bba97b-f61f-4e6f-9aa1-2062ceee0c59) · [GBAtemp discussion](https://gbatemp.net/posts/10971312/) · [Support NX Pilot on Boosty](https://boosty.to/solidhard1)
+[Watch a 32-second demo](https://boosty.to/solidhard1/posts/61bba97b-f61f-4e6f-9aa1-2062ceee0c59) · [GBAtemp discussion](https://gbatemp.net/threads/nx-pilot-automate-tests-on-a-real-switch-from-macos-windows-or-linux.687913/) · [Support NX Pilot on Boosty](https://boosty.to/solidhard1)
 
 ## Desktop
 
@@ -112,7 +112,7 @@ For the graphical installer, see [Desktop](docs/desktop.md). The commands below 
 Requirements include Python 3.11+, Git, Docker, Atmosphère and ovlSysmodules. For USB collection use DBI with its MTP responder active. Follow the [setup guide](docs/setup.md) for pairing and installation.
 
 ```sh
-git clone --branch 0.9.2 https://github.com/spetrosyan94/nx-pilot.git
+git clone --branch 0.9.3 https://github.com/spetrosyan94/nx-pilot.git
 cd nx-pilot
 ./nx-pilot setup
 ```
